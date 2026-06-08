@@ -1,173 +1,14 @@
-import { Suspense, useRef, useState, useEffect, useMemo } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { ScrollControls, Scroll, Html, useGLTF, Float, useScroll, useFBX, useAnimations, Environment, ContactShadows } from '@react-three/drei';
-import * as THREE from 'three';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
-// 0. CUSTOM HOOK UNTUK MENDETEKSI UKURAN LAYAR (RESPONSIF)
-function useWindowSize() {
-  const [windowSize, setWindowSize] = useState({
-    width: undefined,
-    height: undefined,
-    isMobile: false,
-    isTablet: false,
-  });
-
-  useEffect(() => {
-    function handleResize() {
-      setWindowSize({
-        width: window.innerWidth,
-        height: window.innerHeight,
-        isMobile: window.innerWidth <= 768,
-        isTablet: window.innerWidth > 768 && window.innerWidth <= 1024,
-      });
-    }
-    window.addEventListener("resize", handleResize);
-    handleResize(); 
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-  return windowSize;
-}
-
-// 1. KOMPONEN PENYADAP SCROLL
-function ScrollManager({ onReady }) {
-  const scroll = useScroll();
-  useEffect(() => {
-    onReady(scroll.el);
-  }, [scroll, onReady]);
-  return null;
-}
-
-// 2. EFEK PARALLAX KAMERA 
-function CameraRig() {
-  const { isMobile } = useWindowSize();
-  useFrame((state) => {
-    let mouseX = 0; let mouseY = 0;
-    if (state.pointer) { mouseX = state.pointer.x; mouseY = state.pointer.y; } 
-    else if (state.mouse) { mouseX = state.mouse.x; mouseY = state.mouse.y; }
-    
-    const parallaxFactor = isMobile ? 0.02 : 0.05;
-    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, mouseX * 0.5, parallaxFactor);
-    state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, mouseY * 0.5, parallaxFactor);
-    state.camera.lookAt(0, 0, 0);
-  });
-  return null;
-}
-
-// 3. KOMPONEN AVATAR DINAMIS
-function AvatarSaya() {
-  const avatarGroup = useRef();
-  const scroll = useScroll();
-  const { isMobile, isTablet } = useWindowSize();
-  
-  const avatar = useFBX('/Ch09_nonPBR.fbx'); 
-  const walkAnim = useFBX('/Happy Walk.fbx'); 
-  const typeAnim = useFBX('/Typing.fbx');
-
-  useMemo(() => {
-    avatar.traverse((child) => {
-      if (child.isBone) child.name = child.name.replace(/mixamorig\d*:?/gi, '');
-      if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; }
-    });
-  }, [avatar]);
-
-  const animations = useMemo(() => {
-    if (!walkAnim || !typeAnim) return [];
-    const walkClone = walkAnim.animations[0].clone();
-    const typeClone = typeAnim.animations[0].clone();
-    walkClone.name = 'HappyWalk'; typeClone.name = 'Typing';
-    const anims = [walkClone, typeClone];
-    anims.forEach(clip => {
-      clip.tracks.forEach(track => {
-        const parts = track.name.split('.');
-        const cleanBoneName = parts[0].replace(/mixamorig\d*:?/gi, '');
-        track.name = `${cleanBoneName}.${parts[1]}`;
-      });
-    });
-    return anims;
-  }, [walkAnim, typeAnim]);
-
-  const { actions } = useAnimations(animations, avatarGroup);
-  const currentAnim = useRef('HappyWalk'); 
-
-  useEffect(() => { if (actions && actions['HappyWalk']) actions['HappyWalk'].reset().play(); }, [actions]);
-
-  useFrame((state) => {
-    const offset = scroll.offset; 
-    let targetAvatarY = -15; 
-    let targetAvatarScale = 0; 
-    let targetAnim = 'HappyWalk'; 
-
-    const baseScale = isMobile ? 0.015 : isTablet ? 0.020 : 0.024;
-    const baseY = isMobile ? -2.2 : -2.8;
-
-    if (offset > 0.15 && offset < 0.6) { targetAvatarY = baseY; targetAvatarScale = baseScale; targetAnim = 'HappyWalk'; } 
-    else if (offset > 0.8) { targetAvatarY = baseY; targetAvatarScale = baseScale; targetAnim = 'Typing'; }
-
-    if (currentAnim.current !== targetAnim && actions[targetAnim] && actions[currentAnim.current]) {
-      actions[currentAnim.current].fadeOut(0.5); 
-      actions[targetAnim].reset().fadeIn(0.5).play(); 
-      currentAnim.current = targetAnim;
-    }
-    avatarGroup.current.position.y = THREE.MathUtils.lerp(avatarGroup.current.position.y, targetAvatarY, 0.1);
-    avatarGroup.current.scale.setScalar(THREE.MathUtils.lerp(avatarGroup.current.scale.x, targetAvatarScale, 0.1));
-    avatarGroup.current.rotation.y = -0.4 + Math.sin(state.clock.elapsedTime * 0.5) * 0.05;
-  });
-
-  const posX = isMobile ? 0 : isTablet ? 0.8 : 1.2;
-
-  return (
-    <group ref={avatarGroup} position={[posX, -15, 0]}>
-       <Float speed={1} floatIntensity={0.05}><primitive object={avatar} /></Float>
-       <ContactShadows position={[0, 0, 0]} opacity={0.6} scale={15} blur={2} far={4} color="#000000" />
-    </group>
-  );
-}
-
-// 4. KOMPONEN MEJA PC
-function Scene3D() {
-  const pc = useGLTF('/desktop.glb'); 
-  const pcGroup = useRef();
-  const scroll = useScroll();
-  const { isMobile, isTablet } = useWindowSize();
-
-  useMemo(() => {
-    pc.scene.traverse((child) => { if (child.isMesh) { child.castShadow = true; child.receiveShadow = true; } });
-  }, [pc]);
-
-  useFrame((state) => {
-    const offset = scroll.offset;
-    let targetPcY = 5; 
-    let targetPcScale = 0; 
-    
-    const baseScale = isMobile ? 0.8 : isTablet ? 1.0 : 1.2;
-    const baseY = isMobile ? -1.0 : -1.5;
-
-    if (offset < 0.1) { targetPcY = baseY; targetPcScale = baseScale; }
-    pcGroup.current.position.y = THREE.MathUtils.lerp(pcGroup.current.position.y, targetPcY, 0.1);
-    pcGroup.current.scale.setScalar(THREE.MathUtils.lerp(pcGroup.current.scale.x, targetPcScale, 0.1));
-    pcGroup.current.rotation.y = -1.57 + Math.sin(state.clock.elapsedTime * 0.5) * 0.05;
-  });
-
-  const posX = isMobile ? 0 : isTablet ? 0.8 : 1.2;
-
-  return (
-    <group ref={pcGroup} position={[posX, -1.5, 0]}>
-       <Float speed={1.5} floatIntensity={0.1}><primitive object={pc.scene} /></Float>
-       <ContactShadows position={[0, -0.5, 0]} opacity={0.5} scale={20} blur={2.5} far={4} color="#000000" />
-    </group>
-  );
-}
-
-// 5. DATA TEKS CV
 const textData = {
   id: {
     nav: ["BERANDA", "TENTANG", "KEAHLIAN", "PROYEK", "KONTAK"],
     subtitle: "WEBSITE & RPA DEVELOPER",
     aboutTitle: "Tentang Saya",
-    aboutDesc: "Lulusan S1 Teknik Informatika dari Universitas Muhammadiyah Cirebon. Memiliki minat kuat serta pengalaman dalam mengembangkan aplikasi web dan merancang solusi Robotic Process Automation (RPA) menggunakan Python Selenium untuk efisiensi proses bisnis.",
+    aboutDesc: "Lulusan S1 Teknik Informatika Universitas Muhammadiyah Cirebon dengan spesialisasi di bidang Web Development dan Robotic Process Automation (RPA). Berpengalaman membangun full-stack e-commerce platform menggunakan Laravel, Tailwind CSS, dan Bun runtime dengan integrasi dual payment gateway (Midtrans & Xendit). Juga berhasil merancang aplikasi desktop drag & drop otomatisasi berbasis Python Selenium untuk mengotomatiskan operasional warehouse di Infor LN dan proses HR di Sunfish — mereduksi pekerjaan manual hingga 70%. Terbiasa dengan deployment dan manajemen server di lingkungan Linux Cloud VPS.",
     expTitle: "Pengalaman Kerja",
     exp1Role: "RPA Developer Intern - PT GS Battery (2025)",
-    exp1Desc: "Mengembangkan skrip otomasi menggunakan Python Selenium untuk memproses data pesanan gudang, mengurangi pekerjaan manual hingga ~70%.",
+    exp1Desc: "Membangun aplikasi desktop drag & drop otomatisasi berbasis Python Selenium dari nol. Mengotomatiskan proses warehouse, adjustment inventory di Infor LN, serta cuti & reimbursement di Sunfish — mengurangi pekerjaan manual hingga ~70%.",
     exp2Role: "Website Developer - PT Buana Sinergi Integrasi (2024)",
     exp2Desc: "Mengembangkan sistem manajemen inventaris berbasis web untuk memantau stok dan mencatat barang masuk/keluar.",
     skillsTitle: "Organisasi & Keahlian",
@@ -177,25 +18,45 @@ const textData = {
     org2Role: "Kepala Divisi OSIS & MPK (2019-2020)",
     org2Desc: "Membantu penyelenggaraan program sekolah dan kegiatan siswa.",
     techTitle: "Keahlian Teknis",
-    skillsList: ["Python", "PHP", "JavaScript", "HTML/CSS", "Laravel", "Python Selenium", "RPA", "MySQL/SQL", "Git/GitHub", "Postman", "VS Code"],
-    projTitle1: "Terpilih",
-    projTitle2: "Proyek",
-    proj1Desc: "Sistem Koperasi Petani Mangga. Manajemen berbasis Web & Mobile menggunakan PHP, MySQL, dan Flutter.",
-    proj2Desc: "Python Selenium RPA. Otomatisasi untuk membaca dan memproses data pesanan gudang secara instan.",
-    proj3Desc: "Aplikasi web untuk pemantauan inventaris dan pembuatan laporan pencatatan stok barang.",
+    skillsList: ["Python", "PHP", "JavaScript", "HTML/CSS", "Laravel", "Tailwind CSS", "Python Selenium", "RPA", "MySQL/SQL", "Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"],
+    softSkillsList: ["Komunikasi", "Kerja Tim", "Problem Solving", "Manajemen Waktu"],
+    skillCategories: {
+      "Programming": ["Python", "PHP", "JavaScript"],
+      "Web": ["HTML/CSS", "Laravel", "Tailwind CSS"],
+      "Automation": ["Python Selenium", "RPA"],
+      "Database": ["MySQL/SQL"],
+      "Tools": ["Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"]
+    },
+    projTitle: "Proyek Terpilih",
+    proj1Title: "Kenz Perfume Custom E-Commerce (2026)",
+    proj1Desc: "Full-stack e-commerce platform berbasis Laravel dengan Tailwind CSS dan Bun runtime. Integrasi dual payment gateway (Midtrans & Xendit) serta real-time webhook callback engine. Deployment dan manajemen server di Linux Cloud VPS.",
+    proj1Tech: ["Laravel", "Tailwind CSS", "JavaScript", "MySQL/SQL", "Git/GitHub"],
+    proj2Title: "Sunfish HR Automation System (2026)",
+    proj2Desc: "Skrip otomatisasi untuk memproses pengajuan cuti dan reimbursement di sistem Sunfish HR. Mengurangi input data manual secara signifikan menggunakan Python Selenium.",
+    proj2Tech: ["Python", "Python Selenium", "RPA"],
+    proj3Title: "SITANGGA - Koperasi Petani Mangga (2025)",
+    proj3Desc: "Sistem manajemen koperasi simpan pinjam petani mangga berbasis Web & Mobile. Manajemen transaksi, laporan keuangan, dan multi-platform menggunakan PHP, MySQL, dan Flutter.",
+    proj3Tech: ["PHP", "MySQL/SQL", "JavaScript", "HTML/CSS"],
+    proj4Title: "Warehouse Order Automation (2025)",
+    proj4Desc: "Sistem otomatisasi pemrosesan data pesanan gudang menggunakan Python Selenium. Mengurangi pekerjaan manual hingga 70% dengan drag & drop file Excel.",
+    proj4Tech: ["Python", "Python Selenium", "RPA"],
+    proj5Title: "Inventory Management System (2024)",
+    proj5Desc: "Sistem manajemen inventaris berbasis web untuk PT Buana Sinergi Integrasi. Memantau stok barang, mencatat barang masuk/keluar, dan menghasilkan laporan secara real-time.",
+    proj5Tech: ["PHP", "Laravel", "MySQL/SQL", "HTML/CSS"],
     contactTitle: "Mari Bekerja Sama!",
     contactDesc: "Tertarik untuk berkolaborasi dalam proyek Web Development atau merancang efisiensi sistem melalui otomatisasi RPA? Jangan ragu untuk menghubungi saya.",
     btnEmail: "Email Saya",
-    btnGithub: "GitHub"
+    btnGithub: "GitHub",
+    btnLinkedin: "LinkedIn"
   },
   en: {
     nav: ["HOME", "ABOUT", "SKILLS", "PROJECTS", "CONTACT"],
     subtitle: "WEBSITE & RPA DEVELOPER",
     aboutTitle: "About Me",
-    aboutDesc: "Informatics Engineering graduate from Universitas Muhammadiyah Cirebon. Passionate about web development and building Robotic Process Automation (RPA) solutions using Python Selenium to streamline business processes.",
+    aboutDesc: "Informatics Engineering graduate from Universitas Muhammadiyah Cirebon with a specialization in Web Development and Robotic Process Automation (RPA). Experienced in building full-stack e-commerce platforms using Laravel, Tailwind CSS, and Bun runtime with dual payment gateway integration (Midtrans & Xendit). Also designed a drag & drop desktop automation application using Python Selenium to automate warehouse operations in Infor LN and HR processes in Sunfish — reducing manual work by up to 70%. Proficient in deployment and server management on Linux Cloud VPS environments.",
     expTitle: "Work Experience",
     exp1Role: "RPA Developer Intern - PT GS Battery (2025)",
-    exp1Desc: "Developed automation scripts using Python Selenium to automate warehouse order processes, reducing manual work by ~70%.",
+    exp1Desc: "Built a drag & drop desktop automation app using Python Selenium from scratch. Automated warehouse operations, inventory adjustments in Infor LN, and leave & reimbursement processes in Sunfish — reducing manual work by ~70%.",
     exp2Role: "Website Developer - PT Buana Sinergi Integrasi (2024)",
     exp2Desc: "Developed a web-based inventory management system to monitor stock and record incoming/outgoing goods.",
     skillsTitle: "Organizations & Skills",
@@ -205,411 +66,852 @@ const textData = {
     org2Role: "Head of Division OSIS & MPK (2019-2020)",
     org2Desc: "Assisted in organizing school programs and student activities.",
     techTitle: "Technical Skills",
-    skillsList: ["Python", "PHP", "JavaScript", "HTML/CSS", "Laravel", "Python Selenium", "RPA", "MySQL/SQL", "Git/GitHub", "Postman", "VS Code"],
-    projTitle1: "Selected",
-    projTitle2: "Projects",
-    proj1Desc: "Mango Farmers Savings and Loan System. Web & mobile cooperative management system using PHP, MySQL, and Flutter.",
-    proj2Desc: "Python Selenium RPA. Automation script to process warehouse order data instantly and accurately.",
-    proj3Desc: "Web application for monitoring inventory and generating comprehensive stock reports.",
+    skillsList: ["Python", "PHP", "JavaScript", "HTML/CSS", "Laravel", "Tailwind CSS", "Python Selenium", "RPA", "MySQL/SQL", "Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"],
+    softSkillsList: ["Communication", "Teamwork", "Problem Solving", "Time Management"],
+    skillCategories: {
+      "Programming": ["Python", "PHP", "JavaScript"],
+      "Web": ["HTML/CSS", "Laravel", "Tailwind CSS"],
+      "Automation": ["Python Selenium", "RPA"],
+      "Database": ["MySQL/SQL"],
+      "Tools": ["Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"]
+    },
+    projTitle: "Selected Projects",
+    proj1Title: "Kenz Perfume Custom E-Commerce (2026)",
+    proj1Desc: "Full-stack e-commerce platform built with Laravel, Tailwind CSS, and Bun runtime. Integrated dual payment gateway (Midtrans & Xendit) with real-time webhook callback engine. Deployed and managed on Linux Cloud VPS.",
+    proj1Tech: ["Laravel", "Tailwind CSS", "JavaScript", "MySQL/SQL", "Git/GitHub"],
+    proj2Title: "Sunfish HR Automation System (2026)",
+    proj2Desc: "Automation script to streamline employee leave and reimbursement processing in the Sunfish HR system. Significantly reduced manual data entry using Python Selenium.",
+    proj2Tech: ["Python", "Python Selenium", "RPA"],
+    proj3Title: "SITANGGA - Mango Farmers Cooperative (2025)",
+    proj3Desc: "Web & mobile cooperative management system for mango farmers. Manages savings & loans, transaction records, and financial reports using PHP, MySQL, and Flutter.",
+    proj3Tech: ["PHP", "MySQL/SQL", "JavaScript", "HTML/CSS"],
+    proj4Title: "Warehouse Order Automation (2025)",
+    proj4Desc: "Automated warehouse order data processing system using Python Selenium. Reduces manual work by up to 70% with drag & drop Excel file processing.",
+    proj4Tech: ["Python", "Python Selenium", "RPA"],
+    proj5Title: "Inventory Management System (2024)",
+    proj5Desc: "Web-based inventory management system for PT Buana Sinergi Integrasi. Tracks stock, records incoming/outgoing goods, and generates real-time reports.",
+    proj5Tech: ["PHP", "Laravel", "MySQL/SQL", "HTML/CSS"],
     contactTitle: "Let's Work Together!",
     contactDesc: "Interested in collaborating on a Web Development project or streamlining systems through RPA? Feel free to contact me.",
     btnEmail: "Email Me",
-    btnGithub: "GitHub"
+    btnGithub: "GitHub",
+    btnLinkedin: "LinkedIn"
   }
 };
 
-// 6A. TYPEWRITER BERANDA (ANTI STUCK / TIME-BASED rAF)
+const skillColors = {
+  "Python": "#3776AB", "PHP": "#777BB4", "JavaScript": "#F7DF1E",
+  "HTML/CSS": "#E34F26", "Laravel": "#FF2D20", "Tailwind CSS": "#06B6D4",
+  "Python Selenium": "#43B02A", "RPA": "#FF6C37", "MySQL/SQL": "#4479A1",
+  "Git/GitHub": "#F05032", "Bun": "#F9F9F9", "Linux Cloud VPS": "#FF6C37",
+  "Postman": "#FF6C37", "VS Code": "#007ACC"
+};
+
+const projects = [
+  { key: "proj1", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)", category: "E-COMMERCE" },
+  { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA" },
+  { key: "proj3", gradient: "linear-gradient(135deg, #10b981, #6366f1)", category: "WEB" },
+  { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA" },
+  { key: "proj5", gradient: "linear-gradient(135deg, #06b6d4, #10b981)", category: "WEB" },
+];
+
+function useWindowSize() {
+  const [size, setSize] = useState({ width: 0, height: 0, isMobile: false });
+  useEffect(() => {
+    const handle = () => setSize({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      isMobile: window.innerWidth <= 768,
+    });
+    window.addEventListener("resize", handle);
+    handle();
+    return () => window.removeEventListener("resize", handle);
+  }, []);
+  return size;
+}
+
 function TypewriterEffect({ text, speed = 80, delay = 0 }) {
   const textRef = useRef(null);
   const [isDone, setIsDone] = useState(false);
-
   useEffect(() => {
-    let isCancelled = false;
-    let animationFrameId;
-    let startTime = null;
+    let cancelled = false;
+    let id;
+    let start = null;
     const el = textRef.current;
     if (!el) return;
-
     el.textContent = "";
     setIsDone(false);
-
-    const type = (timestamp) => {
-      if (isCancelled) return;
-      if (!startTime) startTime = timestamp;
-      const elapsed = timestamp - startTime;
-
+    const type = (ts) => {
+      if (cancelled) return;
+      if (!start) start = ts;
+      const elapsed = ts - start;
       if (elapsed > delay) {
-        const charsToShow = Math.floor((elapsed - delay) / speed);
-        if (charsToShow <= text.length) {
-          el.textContent = text.substring(0, charsToShow);
-          animationFrameId = requestAnimationFrame(type);
+        const chars = Math.floor((elapsed - delay) / speed);
+        if (chars <= text.length) {
+          el.textContent = text.substring(0, chars);
+          id = requestAnimationFrame(type);
         } else {
           el.textContent = text;
-          setIsDone(true); // Sinyal bahwa ketikan sudah 100% selesai
+          setIsDone(true);
         }
       } else {
-        animationFrameId = requestAnimationFrame(type);
+        id = requestAnimationFrame(type);
       }
     };
-
-    animationFrameId = requestAnimationFrame(type);
-
-    return () => {
-      isCancelled = true;
-      cancelAnimationFrame(animationFrameId);
-    };
+    id = requestAnimationFrame(type);
+    return () => { cancelled = true; cancelAnimationFrame(id); };
   }, [text, speed, delay]);
-
   return (
     <>
       <span ref={textRef}></span>
-      <span style={{ 
-        // Jika isDone = true, animasi kedip dimatikan dan border (kursor) dihilangkan
+      <span style={{
         animation: isDone ? 'none' : 'blink 1s infinite step-end',
-        borderRight: isDone ? 'none' : '4px solid',
-        marginLeft: '4px'
+        borderRight: isDone ? 'none' : '3px solid var(--accent)',
+        marginLeft: '3px', opacity: isDone ? 0 : 1,
       }}></span>
     </>
   );
 }
 
-// 6B. KOTAK BIRU BERANDA (Murni CSS, Tidak butuh Timer JS yang bikin lag)
-function DelayedBox({ text, delay, isMobile, subtitleSize }) {
+function RevealSection({ children, delay = 0 }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => setVisible(true), delay);
+        obs.disconnect();
+      }
+    }, { threshold: 0.1 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [delay]);
   return (
-    <div style={{ minHeight: '3.5rem', marginTop: '10px' }}>
-      <div style={{ 
-        backgroundColor: '#2563eb', color: 'white', padding: isMobile ? '8px 15px' : '10px 20px', 
-        display: 'inline-block', width: 'fit-content', transform: 'rotate(-2deg)', 
-        fontSize: subtitleSize, fontWeight: 'bold', boxShadow: '0px 4px 10px rgba(37, 99, 235, 0.3)',
-        opacity: 0, animation: `revealBox 0.1s forwards`, animationDelay: `${delay}ms` 
+    <div ref={ref} className={`reveal ${visible ? 'visible' : ''}`}>
+      {children}
+    </div>
+  );
+}
+
+function Navbar({ items, activeSection, onNavClick, isMobile, isMenuOpen, setIsMenuOpen, theme }) {
+  if (isMobile) {
+    return (
+      <>
+        <button onClick={() => setIsMenuOpen(!isMenuOpen)}
+          style={{
+            position: 'fixed', top: '20px', left: '20px', zIndex: 1100,
+            background: 'none', border: 'none', cursor: 'pointer',
+            display: 'flex', flexDirection: 'column', gap: '5px', padding: '5px',
+          }}
+        >
+          {[0,1,2].map(i => (
+            <div key={i} style={{
+              width: '26px', height: '2.5px', background: theme.text,
+              borderRadius: '2px', transition: 'all 0.3s ease',
+              transform: isMenuOpen && i === 0 ? 'rotate(45deg) translate(5px, 5px)' :
+                         isMenuOpen && i === 2 ? 'rotate(-45deg) translate(5px, -5px)' : 'none',
+              opacity: isMenuOpen && i === 1 ? 0 : 1,
+            }} />
+          ))}
+        </button>
+        <div style={{
+          position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
+          background: theme.bg, zIndex: 1050,
+          display: 'flex', flexDirection: 'column', justifyContent: 'center',
+          alignItems: 'center', gap: '40px',
+          opacity: isMenuOpen ? 1 : 0,
+          visibility: isMenuOpen ? 'visible' : 'hidden',
+          transition: 'all 0.4s ease',
+        }}>
+          {items.map((item, i) => (
+            <button key={i} onClick={() => { onNavClick(i); setIsMenuOpen(false); }}
+              style={{
+                background: 'none', border: 'none',
+                color: activeSection === i ? 'var(--accent)' : theme.text,
+                fontSize: '1.8rem', fontWeight: '700', cursor: 'pointer',
+                letterSpacing: '2px', transition: 'color 0.3s',
+                fontFamily: 'Inter, sans-serif',
+              }}
+            >{item}</button>
+          ))}
+        </div>
+      </>
+    );
+  }
+  return (
+    <nav style={{
+      position: 'fixed', top: '20px', left: '50%', transform: 'translateX(-50%)',
+      zIndex: 1000, padding: '12px 28px', borderRadius: '50px',
+      background: theme.navBg, backdropFilter: 'blur(20px)',
+      WebkitBackdropFilter: 'blur(20px)',
+      border: `1px solid ${theme.border}`,
+      display: 'flex', gap: '32px', alignItems: 'center',
+    }}>
+      {items.map((item, i) => (
+        <button key={i} onClick={() => onNavClick(i)}
+          style={{
+            background: 'none', border: 'none', cursor: 'pointer',
+            color: activeSection === i ? 'var(--accent)' : theme.subtext,
+            fontSize: '0.85rem', fontWeight: activeSection === i ? '700' : '500',
+            letterSpacing: '1px', transition: 'all 0.3s',
+            fontFamily: 'Inter, sans-serif', padding: '4px 0',
+            borderBottom: activeSection === i ? '2px solid var(--accent)' : '2px solid transparent',
+          }}
+          onMouseEnter={e => { if (activeSection !== i) e.target.style.color = theme.text; }}
+          onMouseLeave={e => { if (activeSection !== i) e.target.style.color = theme.subtext; }}
+        >{item}</button>
+      ))}
+    </nav>
+  );
+}
+
+function SectionHeading({ title, gradient }) {
+  return (
+    <>
+      <h2 style={{
+        fontSize: '2.8rem', fontWeight: '800', marginBottom: '8px',
+        background: gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+      }}>{title}</h2>
+      <div style={{
+        width: '60px', height: '4px', borderRadius: '2px',
+        background: gradient, marginBottom: '32px',
+      }} />
+    </>
+  );
+}
+
+function SkillBadge({ name }) {
+  const color = skillColors[name] || '#6366f1';
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: '8px',
+      padding: '8px 18px', borderRadius: '50px',
+      fontSize: '0.88rem', fontWeight: '600',
+      background: `${color}15`, color: color,
+      border: `1px solid ${color}30`,
+      transition: 'all 0.3s ease', cursor: 'default',
+    }}
+    onMouseEnter={e => {
+      e.currentTarget.style.transform = 'translateY(-3px) scale(1.05)';
+      e.currentTarget.style.boxShadow = `0 8px 25px ${color}30`;
+      e.currentTarget.style.background = `${color}25`;
+    }}
+    onMouseLeave={e => {
+      e.currentTarget.style.transform = 'none';
+      e.currentTarget.style.boxShadow = 'none';
+      e.currentTarget.style.background = `${color}15`;
+    }}
+    >
+      <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: color, display: 'inline-block' }} />
+      {name}
+    </span>
+  );
+}
+
+function ProjectCard({ title, desc, techs, gradient, category, theme, isMobile }) {
+  return (
+    <div style={{
+      background: theme.cardBg, borderRadius: '20px', padding: '28px',
+      backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+      border: `1px solid ${theme.border}`,
+      transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+      cursor: 'pointer', position: 'relative', overflow: 'hidden',
+      display: 'flex', flexDirection: 'column',
+    }}
+    onMouseEnter={e => {
+      e.currentTarget.style.transform = 'translateY(-8px)';
+      e.currentTarget.style.boxShadow = `0 20px 60px rgba(99, 102, 241, 0.15)`;
+      e.currentTarget.style.borderColor = 'var(--accent)';
+    }}
+    onMouseLeave={e => {
+      e.currentTarget.style.transform = 'none';
+      e.currentTarget.style.boxShadow = 'none';
+      e.currentTarget.style.borderColor = theme.border;
+    }}
+    >
+      <div style={{
+        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+        marginBottom: '16px',
       }}>
-        <TypewriterEffect text={text} speed={60} delay={delay} />
+        <div style={{ width: '40px', height: '4px', borderRadius: '2px', background: gradient }} />
+        <span style={{
+          fontSize: '0.65rem', fontWeight: '700', letterSpacing: '1px',
+          padding: '3px 10px', borderRadius: '20px',
+          background: category === 'RPA' ? 'rgba(99,102,241,0.15)' : 'rgba(16,185,129,0.15)',
+          color: category === 'RPA' ? '#818cf8' : '#34d399',
+          border: `1px solid ${category === 'RPA' ? 'rgba(99,102,241,0.3)' : 'rgba(16,185,129,0.3)'}`,
+        }}>{category}</span>
+      </div>
+      <h3 style={{
+        fontSize: '1.05rem', fontWeight: '700', color: theme.text,
+        marginBottom: '10px', lineHeight: '1.4',
+      }}>{title}</h3>
+      <p style={{
+        fontSize: '0.85rem', lineHeight: '1.7', color: theme.subtext,
+        marginBottom: '16px', flex: 1,
+      }}>{desc}</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'auto' }}>
+        {techs.map((tech, i) => (
+          <span key={i} style={{
+            fontSize: '0.65rem', fontWeight: '600', padding: '3px 10px',
+            borderRadius: '20px', background: 'rgba(99,102,241,0.1)',
+            color: '#818cf8', border: '1px solid rgba(99,102,241,0.2)',
+          }}>{tech}</span>
+        ))}
       </div>
     </div>
   );
 }
 
-// 6C. SCROLL TYPEWRITER (ANTI STUCK / TIME-BASED rAF)
-function ScrollTypewriter({ text, speed = 30, delay = 0 }) {
-  const textRef = useRef(null);
-  const [isDone, setIsDone] = useState(false);
-
-  useEffect(() => {
-    let isCancelled = false;
-    let animationFrameId;
-    let startTime = null;
-    const el = textRef.current;
-    if (!el) return;
-
-    el.textContent = "";
-    setIsDone(false);
-
-    const type = (timestamp) => {
-      if (isCancelled) return;
-      if (!startTime) startTime = timestamp;
-      const elapsed = timestamp - startTime;
-
-      if (elapsed > delay) {
-        const charsToShow = Math.floor((elapsed - delay) / speed);
-        if (charsToShow <= text.length) {
-          el.textContent = text.substring(0, charsToShow);
-          animationFrameId = requestAnimationFrame(type);
-        } else {
-          el.textContent = text;
-          setIsDone(true); // Sinyal bahwa ketikan sudah 100% selesai
-        }
-      } else {
-        animationFrameId = requestAnimationFrame(type);
-      }
-    };
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        observer.disconnect(); 
-        animationFrameId = requestAnimationFrame(type);
-      }
-    }, { threshold: 0.1 });
-
-    observer.observe(el);
-
-    return () => {
-      isCancelled = true;
-      cancelAnimationFrame(animationFrameId);
-      if (observer) observer.disconnect();
-    };
-  }, [text, speed, delay]);
-
+function ExpCard({ role, desc, icon, theme, isLast }) {
   return (
-    <>
-      <span ref={textRef}></span>
-      <span style={{
-        // Jika isDone = true, animasi kedip dimatikan dan border (kursor) dihilangkan
-        animation: isDone ? 'none' : 'blink 1s infinite step-end',
-        borderRight: isDone ? 'none' : '2px solid',
-        marginLeft: '2px'
-      }}></span>
-    </>
+    <div style={{ display: 'flex', gap: '16px', marginBottom: isLast ? 0 : '12px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div style={{
+          width: '40px', height: '40px', borderRadius: '12px',
+          background: 'var(--accent)', display: 'flex', alignItems: 'center',
+          justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0,
+        }}>{icon}</div>
+        {!isLast && <div style={{
+          width: '2px', flex: 1, minHeight: '20px',
+          background: `linear-gradient(to bottom, var(--accent), transparent)`,
+          opacity: 0.3,
+        }} />}
+      </div>
+      <div style={{
+        padding: '16px 20px', borderRadius: '14px',
+        background: theme.cardBg2, border: `1px solid ${theme.border}`, flex: 1,
+      }}>
+        <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.92rem', marginBottom: '6px' }}>{role}</h4>
+        <p style={{ color: theme.subtext, fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>{desc}</p>
+      </div>
+    </div>
   );
 }
 
-// 7. KOMPONEN TEKS HTML RESPONSIVE
-function CVContent({ lang, theme }) {
-  const t = textData[lang];
-  const { isMobile, isTablet } = useWindowSize();
-
-  const h1Size = isMobile ? '2.5rem' : isTablet ? '3.5rem' : '4.5rem';
-  const subtitleSize = isMobile ? '1rem' : '1.5rem';
-  const sectionPad = isMobile ? '10vw 6vw' : '8vw';
-  const headingSize = isMobile ? '2rem' : '2.5rem';
-  const cardWidth = isMobile ? '90vw' : '650px';
-
-  return (
-    <Scroll html style={{ width: '100%' }}>
-      {/* 0. BERANDA */}
-      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: isMobile ? '6vw' : '8vw' }}>
-        <h1 style={{ fontSize: h1Size, margin: 0, color: theme.text, fontWeight: 'bold', textShadow: theme.bg === '#0f172a' ? '0px 4px 15px rgba(0,0,0,0.8)' : 'none', minHeight: isMobile ? '3.5rem' : '5.5rem', zIndex: 10 }}>
-          <TypewriterEffect text="Rifky Apriliana Arya Putra" speed={80} delay={500} />
-        </h1>
-        {/* Kotak biru delay 2600ms = persis saat namamu selesai diketik */}
-        <DelayedBox text={t.subtitle} delay={2600} isMobile={isMobile} subtitleSize={subtitleSize} />
-      </div>
-
-      {/* 1. TENTANG SAYA */}
-      <div style={{ height: '100vh', padding: sectionPad, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={{ maxWidth: cardWidth, backgroundColor: theme.cardBg, padding: isMobile ? '20px' : '35px', borderRadius: '20px', borderLeft: '5px solid #38bdf8', backdropFilter: 'blur(15px)', transition: 'background-color 0.5s ease', boxShadow: theme.cardBg === 'rgba(255, 255, 255, 0.85)' ? '0 10px 30px rgba(0,0,0,0.08)' : '0 10px 30px rgba(0,0,0,0.5)', zIndex: 10 }}>
-          <h2 style={{ fontSize: headingSize, color: theme.text, margin: '0 0 15px 0' }}>
-            <ScrollTypewriter text={t.aboutTitle} speed={50} delay={0} />
-          </h2>
-          <p style={{ color: theme.subtext, fontSize: isMobile ? '0.95rem' : '1.05rem', lineHeight: '1.6', margin: '0 0 20px 0' }}>
-            <ScrollTypewriter text={t.aboutDesc} speed={10} delay={500} />
-          </p>
-          <h3 style={{ color: '#38bdf8', fontSize: '1.3rem', margin: '0 0 10px 0' }}>
-            <ScrollTypewriter text={t.expTitle} speed={40} delay={1500} />
-          </h3>
-          <h4 style={{ color: theme.text, margin: '0 0 5px 0', fontSize: isMobile ? '1rem' : '1.1rem' }}>
-            <ScrollTypewriter text={t.exp1Role} speed={25} delay={2000} />
-          </h4>
-          <p style={{ color: theme.subtext, fontSize: '0.9rem', lineHeight: '1.5', margin: '0 0 15px 0' }}>
-            <ScrollTypewriter text={t.exp1Desc} speed={10} delay={2800} />
-          </p>
-          <h4 style={{ color: theme.text, margin: '0 0 5px 0', fontSize: isMobile ? '1rem' : '1.1rem' }}>
-            <ScrollTypewriter text={t.exp2Role} speed={25} delay={4500} />
-          </h4>
-          <p style={{ color: theme.subtext, fontSize: '0.9rem', lineHeight: '1.5', margin: 0 }}>
-            <ScrollTypewriter text={t.exp2Desc} speed={10} delay={5300} />
-          </p>
-        </div>
-      </div>
-
-      {/* 2. KEAHLIAN & ORGANISASI */}
-      <div style={{ height: '100vh', padding: sectionPad, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={{ maxWidth: cardWidth, backgroundColor: theme.cardBg, padding: isMobile ? '20px' : '35px', borderRadius: '20px', borderLeft: '5px solid #10b981', backdropFilter: 'blur(15px)', transition: 'background-color 0.5s ease', boxShadow: theme.cardBg === 'rgba(255, 255, 255, 0.85)' ? '0 10px 30px rgba(0,0,0,0.08)' : '0 10px 30px rgba(0,0,0,0.5)', zIndex: 10 }}>
-          <h2 style={{ fontSize: headingSize, color: theme.text, margin: '0 0 15px 0' }}>
-            <ScrollTypewriter text={t.skillsTitle} speed={50} delay={0} />
-          </h2>
-          <h3 style={{ color: '#10b981', fontSize: '1.2rem', margin: '0 0 10px 0' }}>
-            <ScrollTypewriter text={t.orgTitle} speed={40} delay={500} />
-          </h3>
-          <h4 style={{ color: theme.text, margin: '0 0 5px 0', fontSize: isMobile ? '1rem' : '1.05rem' }}>
-            <ScrollTypewriter text={t.org1Role} speed={25} delay={1000} />
-          </h4>
-          <p style={{ color: theme.subtext, fontSize: '0.9rem', lineHeight: '1.5', margin: '0 0 10px 0' }}>
-            <ScrollTypewriter text={t.org1Desc} speed={10} delay={1500} />
-          </p>
-          <h4 style={{ color: theme.text, margin: '0 0 5px 0', fontSize: isMobile ? '1rem' : '1.05rem' }}>
-            <ScrollTypewriter text={t.org2Role} speed={25} delay={2500} />
-          </h4>
-          <p style={{ color: theme.subtext, fontSize: '0.9rem', lineHeight: '1.5', margin: '0 0 20px 0' }}>
-            <ScrollTypewriter text={t.org2Desc} speed={10} delay={3000} />
-          </p>
-          <h3 style={{ color: '#10b981', fontSize: '1.2rem', margin: '0 0 10px 0' }}>
-            <ScrollTypewriter text={t.techTitle} speed={40} delay={4000} />
-          </h3>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            {t.skillsList.map((skill, idx) => (
-              <span key={idx} style={{ backgroundColor: theme.btnBg, color: theme.text, padding: isMobile ? '5px 10px' : '8px 15px', borderRadius: '20px', fontSize: isMobile ? '0.8rem' : '0.9rem', fontWeight: 'bold', border: `1px solid ${theme.bg === '#0f172a' ? '#334155' : '#cbd5e1'}` }}>
-                <ScrollTypewriter text={skill} speed={30} delay={4500 + (idx * 200)} />
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 3. PROYEK */}
-      <div style={{ height: 'auto', minHeight: '100vh', padding: sectionPad, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <h2 style={{ fontSize: isMobile ? '2.2rem' : '3rem', color: theme.text, marginBottom: '30px', zIndex: 10 }}>
-          <ScrollTypewriter text={`${t.projTitle1} ${t.projTitle2}`} speed={50} delay={0} />
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', maxWidth: isMobile ? '100%' : '65vw', zIndex: 10 }}>
-          <div style={{ backgroundColor: theme.cardSolid, borderRadius: '20px', padding: '25px', cursor: 'pointer', boxShadow: theme.cardSolid === '#ffffff' ? '0 10px 25px rgba(0,0,0,0.08)' : '0 10px 25px rgba(0,0,0,0.4)' }}>
-            <h3 style={{ color: theme.text, fontSize: '1.4rem', margin: '0 0 5px 0' }}>
-              <ScrollTypewriter text="SITANGGA (2025)" speed={30} delay={800} />
-            </h3>
-            <p style={{ color: theme.subtext, fontSize: '0.9rem', lineHeight: '1.5', margin: 0 }}>
-              <ScrollTypewriter text={t.proj1Desc} speed={10} delay={1300} />
-            </p>
-          </div>
-          <div style={{ backgroundColor: theme.cardSolid, borderRadius: '20px', padding: '25px', cursor: 'pointer', boxShadow: theme.cardSolid === '#ffffff' ? '0 10px 25px rgba(0,0,0,0.08)' : '0 10px 25px rgba(0,0,0,0.4)' }}>
-            <h3 style={{ color: theme.text, fontSize: '1.4rem', margin: '0 0 5px 0' }}>
-              <ScrollTypewriter text="Auto Warehouse (2025)" speed={30} delay={2300} />
-            </h3>
-            <p style={{ color: theme.subtext, fontSize: '0.9rem', lineHeight: '1.5', margin: 0 }}>
-              <ScrollTypewriter text={t.proj2Desc} speed={10} delay={2800} />
-            </p>
-          </div>
-          <div style={{ backgroundColor: theme.cardSolid, borderRadius: '20px', padding: '25px', cursor: 'pointer', boxShadow: theme.cardSolid === '#ffffff' ? '0 10px 25px rgba(0,0,0,0.08)' : '0 10px 25px rgba(0,0,0,0.4)' }}>
-            <h3 style={{ color: theme.text, fontSize: '1.4rem', margin: '0 0 5px 0' }}>
-              <ScrollTypewriter text="Inventory System (2024)" speed={30} delay={3800} />
-            </h3>
-            <p style={{ color: theme.subtext, fontSize: '0.9rem', lineHeight: '1.5', margin: 0 }}>
-              <ScrollTypewriter text={t.proj3Desc} speed={10} delay={4300} />
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. KONTAK */}
-      <div style={{ height: '100vh', padding: sectionPad, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'left' }}>
-        <h2 style={{ fontSize: isMobile ? '2.5rem' : '4rem', color: theme.text, margin: '0 0 20px 0', zIndex: 10 }}>
-          <ScrollTypewriter text={t.contactTitle} speed={50} delay={0} />
-        </h2>
-        <p style={{ color: theme.subtext, fontSize: isMobile ? '1rem' : '1.2rem', maxWidth: '500px', marginBottom: '40px', lineHeight: '1.8', zIndex: 10 }}>
-          <ScrollTypewriter text={t.contactDesc} speed={15} delay={800} />
-        </p>
-        <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', zIndex: 10 }}>
-          <a href="mailto:rifkiapriliana12@gmail.com" style={{ textDecoration: 'none', backgroundColor: '#f43f5e', color: 'white', padding: isMobile ? '10px 20px' : '12px 30px', borderRadius: '30px', fontSize: isMobile ? '1rem' : '1.1rem', fontWeight: 'bold', boxShadow: '0 4px 15px rgba(244, 63, 94, 0.4)' }}>
-            {t.btnEmail}
-          </a>
-          <a href="https://github.com/rifkyapriliana12" target="_blank" rel="noreferrer" style={{ textDecoration: 'none', backgroundColor: theme.btnBg, color: theme.text, padding: isMobile ? '10px 20px' : '12px 30px', borderRadius: '30px', fontSize: isMobile ? '1rem' : '1.1rem', fontWeight: 'bold', border: `1px solid ${theme.bg === '#0f172a' ? '#334155' : '#cbd5e1'}`, boxShadow: theme.bg === '#f8fafc' ? '0 4px 10px rgba(0,0,0,0.05)' : 'none' }}>
-            {t.btnGithub}
-          </a>
-        </div>
-      </div>
-    </Scroll>
-  );
-}
-
-// 8. APP UTAMA
 export default function App() {
-  const [scrollEl, setScrollEl] = useState(null);
-  const [lang, setLang] = useState('id'); 
-  const [isDarkMode, setIsDarkMode] = useState(true); 
   const { isMobile } = useWindowSize();
+  const [lang, setLang] = useState('id');
+  const [isDarkMode, setIsDarkMode] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState(0);
+  const [navTrigger, setNavTrigger] = useState(0);
+  const containerRef = useRef(null);
 
-  // Kunci utama agar setiap diklik menu, teks mengetik mengulang dari nol!
-  const [navTrigger, setNavTrigger] = useState(0); 
-
-  const t = textData[lang]; 
+  const t = textData[lang];
 
   const theme = isDarkMode ? {
-    bg: '#0f172a',
-    text: 'white',
-    subtext: '#94a3b8',
-    cardBg: 'rgba(30, 41, 59, 0.8)',
-    cardSolid: '#1e293b',
-    navText: '#cbd5e1',
-    btnBg: '#334155'
+    bg: 'linear-gradient(135deg, #0a0a0f 0%, #12121a 50%, #0f0f1a 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.04)',
+    cardBg2: 'rgba(255, 255, 255, 0.06)',
+    cardBg3: 'rgba(255, 255, 255, 0.02)',
+    text: '#f1f1f7',
+    subtext: '#8888a0',
+    navBg: 'rgba(15, 15, 25, 0.8)',
+    border: 'rgba(255, 255, 255, 0.08)',
   } : {
-    bg: '#f8fafc',
+    bg: 'linear-gradient(135deg, #fafafa 0%, #f1f5f9 50%, #f8fafc 100%)',
+    cardBg: 'rgba(255, 255, 255, 0.7)',
+    cardBg2: 'rgba(255, 255, 255, 0.85)',
+    cardBg3: 'rgba(255, 255, 255, 0.5)',
     text: '#0f172a',
-    subtext: '#475569',
-    cardBg: 'rgba(255, 255, 255, 0.6)',
-    cardSolid: '#ffffff',
-    navText: '#475569',
-    btnBg: '#e2e8f0'
+    subtext: '#64748b',
+    navBg: 'rgba(255, 255, 255, 0.7)',
+    border: 'rgba(0, 0, 0, 0.06)',
   };
 
-  const scrollToSection = (pageIndex) => {
-    if (scrollEl) {
-      scrollEl.scrollTo({ top: pageIndex * window.innerHeight, behavior: 'smooth' });
+  const scrollTo = useCallback((index) => {
+    const els = document.querySelectorAll('.section-snap');
+    if (els[index]) {
+      els[index].scrollIntoView({ behavior: 'smooth' });
     }
-    setNavTrigger(prev => prev + 1); 
-    if (isMenuOpen) setIsMenuOpen(false);
-  };
+    setNavTrigger(prev => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const idx = Number(entry.target.dataset.index);
+          if (!isNaN(idx)) setActiveSection(idx);
+        }
+      });
+    }, { threshold: 0.4 });
+    const sections = el.querySelectorAll('.section-snap');
+    sections.forEach(s => observer.observe(s));
+    return () => observer.disconnect();
+  }, [lang, isDarkMode]);
 
   return (
-    <div style={{ width: '100vw', height: '100vh', backgroundColor: theme.bg, transition: 'background-color 0.5s ease', overflow: 'hidden', fontFamily: 'sans-serif' }}>
-      
-      <style>{`
-        @keyframes blink { 50% { opacity: 0; } }
-        @keyframes revealBox { to { opacity: 1; } }
-      `}</style>
+    <div ref={containerRef} style={{
+      width: '100vw', height: '100vh', overflow: 'auto',
+      background: theme.bg, transition: 'background 0.5s ease',
+      scrollSnapType: 'y mandatory', scrollBehavior: 'smooth',
+      position: 'relative',
+    }}>
+      <Navbar
+        items={t.nav} activeSection={activeSection}
+        onNavClick={scrollTo} isMobile={isMobile}
+        isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen}
+        theme={theme}
+      />
 
-      {/* HAMBURGER ICON */}
-      {isMobile && (
-        <div 
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          style={{ position: 'absolute', top: '25px', left: '20px', zIndex: 1100, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '6px' }}
-        >
-          <div style={{ width: '30px', height: '3px', backgroundColor: theme.text, transition: 'all 0.3s', borderRadius: '3px', transform: isMenuOpen ? 'rotate(45deg) translate(6px, 6px)' : 'none' }}></div>
-          <div style={{ width: '30px', height: '3px', backgroundColor: theme.text, transition: 'all 0.3s', borderRadius: '3px', opacity: isMenuOpen ? 0 : 1 }}></div>
-          <div style={{ width: '30px', height: '3px', backgroundColor: theme.text, transition: 'all 0.3s', borderRadius: '3px', transform: isMenuOpen ? 'rotate(-45deg) translate(6px, -7px)' : 'none' }}></div>
-        </div>
-      )}
-
-      {/* OVERLAY MENU MOBILE */}
-      {isMobile && (
-        <div style={{ 
-          position: 'absolute', top: 0, left: 0, width: '100%', height: '100vh', 
-          backgroundColor: theme.bg, zIndex: 1050, 
-          display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '35px',
-          opacity: isMenuOpen ? 1 : 0, visibility: isMenuOpen ? 'visible' : 'hidden', transition: 'all 0.4s ease'
-        }}>
-          {t.nav.map((item, index) => (
-            <span key={index} onClick={() => scrollToSection(index)} style={{ cursor: 'pointer', color: theme.text, fontSize: '1.8rem', fontWeight: 'bold', letterSpacing: '2px' }}>
-              {item}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* TOMBOL BAHASA & TEMA */}
-      <div style={{ position: 'absolute', top: isMobile ? '15px' : '30px', right: isMobile ? '15px' : '50px', display: 'flex', gap: '10px', zIndex: 1000 }}>
-        <button onClick={() => { setLang(lang === 'id' ? 'en' : 'id'); setNavTrigger(prev => prev + 1); }} style={{ cursor: 'pointer', padding: isMobile ? '8px 12px' : '10px 15px', borderRadius: '20px', border: 'none', backgroundColor: theme.btnBg, color: theme.text, fontWeight: 'bold', fontSize: isMobile ? '0.8rem' : '1rem', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-          {lang === 'id' ? '🇬🇧 EN' : '🇮🇩 ID'}
-        </button>
-        <button onClick={() => setIsDarkMode(!isDarkMode)} style={{ cursor: 'pointer', padding: isMobile ? '8px 12px' : '10px 15px', borderRadius: '20px', border: 'none', backgroundColor: theme.btnBg, color: theme.text, fontSize: isMobile ? '0.9rem' : '1.1rem', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
-          {isDarkMode ? '☀️' : '🌙'}
-        </button>
+      <div style={{
+        position: 'fixed', top: '20px', right: '20px', zIndex: 1100,
+        display: 'flex', gap: '8px',
+      }}>
+        <button onClick={() => { setLang(lang === 'id' ? 'en' : 'id'); setNavTrigger(p => p + 1); }}
+          style={{
+            padding: '8px 14px', borderRadius: '50px', border: `1px solid ${theme.border}`,
+            background: theme.navBg, color: theme.text, cursor: 'pointer',
+            fontWeight: '600', fontSize: '0.78rem', backdropFilter: 'blur(10px)',
+            fontFamily: 'Inter, sans-serif', transition: 'all 0.3s', letterSpacing: '0.5px',
+          }}
+        >{lang === 'id' ? 'EN' : 'ID'}</button>
+        <button onClick={() => setIsDarkMode(!isDarkMode)}
+          style={{
+            width: '38px', height: '38px', borderRadius: '50%', border: `1px solid ${theme.border}`,
+            background: theme.navBg, color: theme.text, cursor: 'pointer',
+            fontSize: '1rem', backdropFilter: 'blur(10px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            transition: 'all 0.3s',
+          }}
+        >{isDarkMode ? '☀️' : '🌙'}</button>
       </div>
 
-      {/* NAVBAR DESKTOP */}
-      {!isMobile && (
-        <nav style={{ position: 'absolute', top: 0, width: '100%', padding: '35px 0', display: 'flex', justifyContent: 'center', gap: '40px', zIndex: 999, color: theme.navText, fontWeight: 'bold', letterSpacing: '1px' }}>
-          {t.nav.map((item, index) => (
-            <span key={index} onClick={() => scrollToSection(index)} style={{ cursor: 'pointer', transition: 'color 0.3s' }} onMouseOver={(e)=>e.target.style.color='#38bdf8'} onMouseOut={(e)=>e.target.style.color=theme.navText}>
-              {item}
-            </span>
+      {/* HERO */}
+      <section data-index={0} className="section-snap" style={{
+        minHeight: '100vh', width: '100%', display: 'flex',
+        flexDirection: 'column', justifyContent: 'center',
+        padding: isMobile ? '80px 28px 40px' : '80px 10vw 40px',
+        scrollSnapAlign: 'start', position: 'relative', overflow: 'hidden',
+      }}>
+        <div style={{
+          position: 'absolute', width: '600px', height: '600px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%)',
+          top: '-150px', right: '-100px', pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', width: '400px', height: '400px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%)',
+          bottom: '-100px', left: '-80px', pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', width: '200px', height: '200px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(244,63,94,0.05) 0%, transparent 70%)',
+          top: '30%', right: '20%', pointerEvents: 'none',
+        }} />
+
+        <div style={{
+          display: 'flex', flexDirection: isMobile ? 'column' : 'row',
+          alignItems: 'center', gap: isMobile ? '30px' : '60px',
+          width: '100%',
+        }}>
+          {/* PHOTO */}
+          <RevealSection>
+            <div style={{
+              position: 'relative', flexShrink: 0,
+              width: isMobile ? '140px' : '200px',
+              height: isMobile ? '140px' : '200px',
+            }}>
+              <div style={{
+                width: '100%', height: '100%', borderRadius: '50%',
+                overflow: 'hidden', border: '3px solid var(--accent)',
+                boxShadow: '0 0 40px rgba(99,102,241,0.3), 0 0 80px rgba(99,102,241,0.1)',
+                position: 'relative', zIndex: 2,
+              }}>
+                <img src="/profile.jpg" alt="Rifky Apriliana"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+              <div style={{
+                position: 'absolute', inset: '-6px', borderRadius: '50%',
+                background: 'linear-gradient(135deg, var(--accent), var(--accent2), var(--rose))',
+                opacity: 0.5, animation: 'shimmer 4s linear infinite',
+                backgroundSize: '200% auto', zIndex: 1,
+              }} />
+            </div>
+          </RevealSection>
+
+          {/* TEXT */}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <RevealSection>
+              <p style={{
+                color: 'var(--accent)', fontWeight: '600', fontSize: '0.9rem',
+                letterSpacing: '3px', marginBottom: '16px', textTransform: 'uppercase',
+              }}>Welcome to my portfolio</p>
+            </RevealSection>
+
+            <RevealSection delay={200}>
+              <h1 style={{
+                fontSize: isMobile ? '2.2rem' : '4.5rem',
+                fontWeight: '900', lineHeight: '1.05', marginBottom: '20px',
+                background: 'linear-gradient(135deg, #6366f1 0%, #06b6d4 50%, #818cf8 100%)',
+                backgroundSize: '200% auto',
+                WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+                animation: 'shimmer 4s linear infinite',
+              }}>
+                Rifky Apriliana<br />Arya Putra
+              </h1>
+            </RevealSection>
+
+            <RevealSection delay={400}>
+              <div style={{
+                display: 'inline-block', padding: '10px 24px',
+                borderRadius: '50px', background: 'var(--accent)',
+                color: 'white', fontWeight: '700', fontSize: isMobile ? '0.85rem' : '1rem',
+                marginBottom: '28px', boxShadow: '0 8px 30px rgba(99, 102, 241, 0.35)',
+              }}>
+                <TypewriterEffect key={`hero-sub-${navTrigger}`} text={t.subtitle} speed={60} delay={300} />
+              </div>
+            </RevealSection>
+
+            <RevealSection delay={600}>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <button onClick={() => scrollTo(4)}
+                  style={{
+                    padding: '12px 28px', borderRadius: '50px', border: 'none',
+                    background: 'linear-gradient(135deg, var(--accent), #4f46e5)',
+                    color: 'white', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem',
+                    boxShadow: '0 8px 25px rgba(99, 102, 241, 0.35)',
+                    transition: 'all 0.3s ease', fontFamily: 'Inter, sans-serif',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 35px rgba(99, 102, 241, 0.5)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 8px 25px rgba(99, 102, 241, 0.35)'; }}
+                >{t.btnEmail} →</button>
+                <a href="/CV_Rifky.pdf" target="_blank" download
+                  style={{
+                    padding: '12px 28px', borderRadius: '50px',
+                    border: `1px solid ${theme.border}`,
+                    background: theme.cardBg, color: theme.text, cursor: 'pointer',
+                    fontWeight: '600', fontSize: '0.9rem', textDecoration: 'none',
+                    backdropFilter: 'blur(10px)',
+                    transition: 'all 0.3s ease', display: 'inline-flex', alignItems: 'center', gap: '6px',
+                    fontFamily: 'Inter, sans-serif',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
+                >📄 {lang === 'id' ? 'Download CV' : 'Download Resume'}</a>
+                <a href="https://github.com/rifkyapriliana12" target="_blank" rel="noreferrer"
+                  style={{
+                    padding: '12px 28px', borderRadius: '50px',
+                    border: `1px solid ${theme.border}`,
+                    background: theme.cardBg, color: theme.text, cursor: 'pointer',
+                    fontWeight: '600', fontSize: '0.9rem', textDecoration: 'none',
+                    backdropFilter: 'blur(10px)',
+                    transition: 'all 0.3s ease', display: 'inline-block',
+                    fontFamily: 'Inter, sans-serif',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
+            >{t.btnGithub} →</a>
+            <a href="https://linkedin.com/in/rifky-apriliana" target="_blank" rel="noreferrer"
+              style={{
+                padding: '16px 38px', borderRadius: '50px',
+                border: `1px solid ${theme.border}`,
+                background: theme.cardBg, color: theme.text, cursor: 'pointer',
+                fontWeight: '700', fontSize: '1rem', textDecoration: 'none',
+                backdropFilter: 'blur(10px)',
+                transition: 'all 0.3s ease', display: 'inline-block',
+                fontFamily: 'Inter, sans-serif',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.05)'; e.currentTarget.style.background = theme.cardBg2; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
+            >{t.btnLinkedin} →</a>
+              </div>
+            </RevealSection>
+          </div>
+        </div>
+
+        <RevealSection delay={800}>
+          <div style={{
+            position: 'absolute', bottom: '40px', left: '50%', transform: 'translateX(-50%)',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px',
+            color: theme.subtext, fontSize: '0.7rem', letterSpacing: '3px',
+            textTransform: 'uppercase', opacity: 0.6,
+          }}>
+            <span>Scroll</span>
+            <div style={{
+              width: '1px', height: '40px',
+              background: `linear-gradient(to bottom, ${theme.subtext}, transparent)`,
+              animation: 'float 2s ease-in-out infinite',
+            }} />
+          </div>
+        </RevealSection>
+      </section>
+
+      {/* ABOUT */}
+      <section data-index={1} className="section-snap" style={{
+        minHeight: '100vh', width: '100%', display: 'flex',
+        flexDirection: 'column', justifyContent: 'center',
+        padding: isMobile ? '80px 24px' : '60px 10vw',
+        scrollSnapAlign: 'start', position: 'relative',
+      }}>
+        <div style={{
+          position: 'absolute', width: '400px', height: '400px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%)',
+          top: '50%', right: '-80px', transform: 'translateY(-50%)', pointerEvents: 'none',
+        }} />
+
+        <RevealSection>
+          <SectionHeading
+            title={t.aboutTitle}
+            gradient="linear-gradient(135deg, var(--accent), var(--accent2))"
+          />
+        </RevealSection>
+
+        <RevealSection delay={200}>
+          <div style={{
+            maxWidth: '700px', width: '100%',
+            background: theme.cardBg, borderRadius: '24px', padding: '36px',
+            backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+            border: `1px solid ${theme.border}`,
+            transition: 'all 0.3s ease',
+          }}>
+            <p style={{
+              color: theme.subtext, fontSize: '1rem', lineHeight: '1.8',
+              marginBottom: '32px',
+            }}>{t.aboutDesc}</p>
+
+            <h3 style={{
+              color: 'var(--accent)', fontWeight: '700', fontSize: '1rem',
+              marginBottom: '20px', letterSpacing: '1px',
+            }}>
+              <span style={{ marginRight: '8px' }}>▌</span>{t.expTitle}
+            </h3>
+
+            <ExpCard role={t.exp1Role} desc={t.exp1Desc} icon="⚡" theme={theme} />
+            <ExpCard role={t.exp2Role} desc={t.exp2Desc} icon="🌐" theme={theme} isLast />
+          </div>
+        </RevealSection>
+      </section>
+
+      {/* SKILLS */}
+      <section data-index={2} className="section-snap" style={{
+        minHeight: '100vh', width: '100%', display: 'flex',
+        flexDirection: 'column', justifyContent: 'center',
+        padding: isMobile ? '80px 24px' : '60px 10vw',
+        scrollSnapAlign: 'start', position: 'relative',
+      }}>
+        <div style={{
+          position: 'absolute', width: '400px', height: '400px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.06) 0%, transparent 70%)',
+          top: '-80px', left: '-80px', pointerEvents: 'none',
+        }} />
+
+        <RevealSection>
+          <SectionHeading
+            title={t.skillsTitle}
+            gradient="linear-gradient(135deg, var(--emerald), var(--accent))"
+          />
+        </RevealSection>
+
+        <RevealSection delay={200}>
+          <div style={{
+            maxWidth: '700px', width: '100%',
+            background: theme.cardBg, borderRadius: '24px', padding: '36px',
+            backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+            border: `1px solid ${theme.border}`, marginBottom: '20px',
+          }}>
+            <h3 style={{
+              color: 'var(--emerald)', fontWeight: '700', fontSize: '0.95rem',
+              marginBottom: '16px', letterSpacing: '1px',
+            }}>
+              <span style={{ marginRight: '8px' }}>▌</span>{t.orgTitle}
+            </h3>
+            <div style={{
+              padding: '18px', borderRadius: '14px',
+              background: theme.cardBg2, border: `1px solid ${theme.border}`,
+              marginBottom: '10px',
+            }}>
+              <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.9rem', marginBottom: '4px' }}>{t.org1Role}</h4>
+              <p style={{ color: theme.subtext, fontSize: '0.85rem', lineHeight: '1.5', margin: 0 }}>{t.org1Desc}</p>
+            </div>
+            <div style={{
+              padding: '18px', borderRadius: '14px',
+              background: theme.cardBg2, border: `1px solid ${theme.border}`,
+            }}>
+              <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.9rem', marginBottom: '4px' }}>{t.org2Role}</h4>
+              <p style={{ color: theme.subtext, fontSize: '0.85rem', lineHeight: '1.5', margin: 0 }}>{t.org2Desc}</p>
+            </div>
+          </div>
+        </RevealSection>
+
+        <RevealSection delay={300}>
+          <div style={{
+            maxWidth: '700px', width: '100%',
+            background: theme.cardBg, borderRadius: '24px', padding: '36px',
+            backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+            border: `1px solid ${theme.border}`,
+          }}>
+            <h3 style={{
+              color: 'var(--emerald)', fontWeight: '700', fontSize: '0.95rem',
+              marginBottom: '24px', letterSpacing: '1px',
+            }}>
+              <span style={{ marginRight: '8px' }}>▌</span>{t.techTitle}
+            </h3>
+            {Object.entries(t.skillCategories || {}).map(([cat, skills]) => (
+              <div key={cat} style={{ marginBottom: '20px' }}>
+                <p style={{
+                  fontSize: '0.7rem', fontWeight: '700', letterSpacing: '1px',
+                  color: theme.subtext, textTransform: 'uppercase', marginBottom: '10px',
+                  opacity: 0.6,
+                }}>{cat}</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {skills.map((skill, i) => (
+                    <SkillBadge key={i} name={skill} />
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div style={{
+              marginTop: '28px', paddingTop: '24px',
+              borderTop: `1px solid ${theme.border}`,
+            }}>
+              <p style={{
+                fontSize: '0.7rem', fontWeight: '700', letterSpacing: '1px',
+                color: theme.subtext, textTransform: 'uppercase', marginBottom: '12px',
+                opacity: 0.6,
+              }}>Soft Skills</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                {t.softSkillsList.map((skill, i) => (
+                  <span key={i} style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '6px',
+                    padding: '6px 16px', borderRadius: '50px',
+                    fontSize: '0.82rem', fontWeight: '500',
+                    background: theme.cardBg2, color: theme.subtext,
+                    border: `1px solid ${theme.border}`,
+                  }}>
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </RevealSection>
+      </section>
+
+      {/* PROJECTS */}
+      <section data-index={3} className="section-snap" style={{
+        minHeight: '100vh', width: '100%', display: 'flex',
+        flexDirection: 'column', justifyContent: 'center',
+        padding: isMobile ? '80px 24px' : '60px 10vw',
+        scrollSnapAlign: 'start', position: 'relative',
+      }}>
+        <div style={{
+          position: 'absolute', width: '500px', height: '500px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(244,63,94,0.06) 0%, transparent 70%)',
+          bottom: '-100px', right: '-100px', pointerEvents: 'none',
+        }} />
+
+        <RevealSection>
+          <SectionHeading
+            title={t.projTitle}
+            gradient="linear-gradient(135deg, var(--rose), var(--amber))"
+          />
+          <p style={{
+            color: theme.subtext, fontSize: '0.9rem', marginBottom: '28px', marginTop: '-20px',
+          }}>
+            {lang === 'id' ? '🗂️ RPA Automation · 🌐 Web Development' : '🗂️ RPA Automation · 🌐 Web Development'}
+          </p>
+        </RevealSection>
+
+        <div style={{
+          display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
+          gap: '20px', maxWidth: '1000px', width: '100%',
+        }}>
+          {projects.map((proj, i) => (
+            <RevealSection key={i} delay={100 + i * 100}>
+              <div style={{ width: isMobile ? '100%' : '300px' }}>
+                <ProjectCard
+                  title={t[`${proj.key}Title`]}
+                  desc={t[`${proj.key}Desc`]}
+                  techs={t[`${proj.key}Tech`]}
+                  gradient={proj.gradient}
+                  category={proj.category}
+                  theme={theme}
+                  isMobile={isMobile}
+                />
+              </div>
+            </RevealSection>
           ))}
-        </nav>
-      )}
+        </div>
+      </section>
 
-      {/* CANVAS 3D */}
-      <Canvas 
-        shadows 
-        camera={{ position: [0, 0, 8], fov: 45 }}
-        dpr={[1, 1.5]} 
-        gl={{ powerPreference: "high-performance", antialias: true }} 
-      >
-        <Environment preset={isDarkMode ? "night" : "city"} />
-        <Suspense fallback={<Html center><h2 style={{color: '#38bdf8'}}>Loading 3D...</h2></Html>}>
-          <ambientLight intensity={isDarkMode ? 0.3 : 0.8} />
-          <directionalLight castShadow position={[5, 10, 5]} intensity={1.5} shadow-mapSize={[512, 512]} />
-          <pointLight position={[-2, 2, 1]} intensity={1.5} color={isDarkMode ? "#a855f7" : "#38bdf8"} distance={10} /> 
-          <CameraRig />
+      {/* CONTACT */}
+      <section data-index={4} className="section-snap" style={{
+        minHeight: '100vh', width: '100%', display: 'flex',
+        flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
+        padding: isMobile ? '80px 24px' : '60px 10vw',
+        scrollSnapAlign: 'start', position: 'relative', textAlign: 'center',
+      }}>
+        <div style={{
+          position: 'absolute', width: '600px', height: '600px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%)',
+          top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none',
+        }} />
 
-          <ScrollControls pages={isMobile ? 6 : 5} damping={0.2}>
-             <ScrollManager onReady={setScrollEl} />
-             <Scene3D />
-             <AvatarSaya />
-             
-             {/* KUNCI RAHASIA: Memaksa semua teks direset saat navigasi diklik! */}
-             <CVContent key={navTrigger} lang={lang} theme={theme} />
-             
-          </ScrollControls>
-        </Suspense>
-      </Canvas>
+        <RevealSection>
+          <h2 style={{
+            fontSize: isMobile ? '2.6rem' : '4rem', fontWeight: '900', marginBottom: '8px',
+            background: 'linear-gradient(135deg, var(--accent), var(--accent2))',
+            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+          }}>{t.contactTitle}</h2>
+        </RevealSection>
+
+        <RevealSection delay={200}>
+          <p style={{
+            color: theme.subtext, fontSize: isMobile ? '1rem' : '1.15rem',
+            maxWidth: '520px', lineHeight: '1.8', marginBottom: '40px', marginTop: '8px',
+          }}>{t.contactDesc}</p>
+        </RevealSection>
+
+        <RevealSection delay={400}>
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <a href="mailto:rifkiapriliana12@gmail.com"
+              style={{
+                padding: '16px 38px', borderRadius: '50px', border: 'none',
+                background: 'linear-gradient(135deg, var(--rose), #e11d48)',
+                color: 'white', cursor: 'pointer', fontWeight: '700', fontSize: '1rem',
+                textDecoration: 'none', display: 'inline-block',
+                boxShadow: '0 8px 30px rgba(244, 63, 94, 0.35)',
+                transition: 'all 0.3s ease', fontFamily: 'Inter, sans-serif',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.05)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(244, 63, 94, 0.5)'; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 8px 30px rgba(244, 63, 94, 0.35)'; }}
+            >{t.btnEmail} →</a>
+            <a href="https://github.com/rifkyapriliana12" target="_blank" rel="noreferrer"
+              style={{
+                padding: '16px 38px', borderRadius: '50px',
+                border: `1px solid ${theme.border}`,
+                background: theme.cardBg, color: theme.text, cursor: 'pointer',
+                fontWeight: '700', fontSize: '1rem', textDecoration: 'none',
+                backdropFilter: 'blur(10px)',
+                transition: 'all 0.3s ease', display: 'inline-block',
+                fontFamily: 'Inter, sans-serif',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.05)'; e.currentTarget.style.background = theme.cardBg2; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
+            >{t.btnGithub} →</a>
+          </div>
+        </RevealSection>
+
+        <RevealSection delay={600}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '24px', marginTop: '60px',
+            color: theme.subtext, fontSize: '0.8rem', opacity: 0.6,
+          }}>
+            <span>© {new Date().getFullYear()} Rifky Apriliana Arya Putra</span>
+            <span style={{ width: '1px', height: '12px', background: theme.subtext }} />
+            <span>{lang === 'id' ? 'Siap untuk wawancara' : 'Ready for interview'}</span>
+          </div>
+        </RevealSection>
+      </section>
     </div>
   );
 }
