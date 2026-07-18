@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 const textData = {
   id: {
-    nav: ["BERANDA", "TENTANG", "KEAHLIAN", "PROYEK", "KONTAK"],
+    nav: ["BERANDA", "TENTANG", "KEAHLIAN", "GALERI", "PROYEK", "KONTAK"],
     subtitle: "WEBSITE & RPA DEVELOPER",
     aboutTitle: "Tentang Saya",
     aboutDesc: "Lulusan S1 Teknik Informatika Universitas Muhammadiyah Cirebon dengan spesialisasi di bidang Web Development dan Robotic Process Automation (RPA). Berpengalaman membangun full-stack e-commerce platform menggunakan Laravel, Tailwind CSS, dan Bun runtime dengan integrasi dual payment gateway (Midtrans & Xendit). Juga berhasil merancang aplikasi desktop drag & drop otomatisasi berbasis Python Selenium untuk mengotomatiskan operasional warehouse di Infor LN dan proses HR di Sunfish — mereduksi pekerjaan manual hingga 70%. Terbiasa dengan deployment dan manajemen server di lingkungan Linux Cloud VPS.",
@@ -27,7 +27,8 @@ const textData = {
       "Database": ["MySQL/SQL"],
       "Tools": ["Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"]
     },
-    projTitle: "Galeri Projek",
+    projTitle: "Proyek Terpilih",
+    galleryTitle: "Galeri Projek",
     proj1Title: "Kenz Perfume Custom E-Commerce (2026)",
     proj1Desc: "Full-stack e-commerce platform berbasis Laravel dengan Tailwind CSS dan Bun runtime. Integrasi dual payment gateway (Midtrans & Xendit) serta real-time webhook callback engine. Deployment dan manajemen server di Linux Cloud VPS.",
     proj1Tech: ["Laravel", "Tailwind CSS", "JavaScript", "MySQL/SQL", "Git/GitHub"],
@@ -50,7 +51,7 @@ const textData = {
     btnLinkedin: "LinkedIn"
   },
   en: {
-    nav: ["HOME", "ABOUT", "SKILLS", "PROJECTS", "CONTACT"],
+    nav: ["HOME", "ABOUT", "SKILLS", "GALLERY", "PROJECTS", "CONTACT"],
     subtitle: "WEBSITE & RPA DEVELOPER",
     aboutTitle: "About Me",
     aboutDesc: "Informatics Engineering graduate from Universitas Muhammadiyah Cirebon with a specialization in Web Development and Robotic Process Automation (RPA). Experienced in building full-stack e-commerce platforms using Laravel, Tailwind CSS, and Bun runtime with dual payment gateway integration (Midtrans & Xendit). Also designed a drag & drop desktop automation application using Python Selenium to automate warehouse operations in Infor LN and HR processes in Sunfish — reducing manual work by up to 70%. Proficient in deployment and server management on Linux Cloud VPS environments.",
@@ -75,7 +76,8 @@ const textData = {
       "Database": ["MySQL/SQL"],
       "Tools": ["Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"]
     },
-    projTitle: "Project Gallery",
+    projTitle: "Selected Projects",
+    galleryTitle: "Project Gallery",
     proj1Title: "Kenz Perfume Custom E-Commerce (2026)",
     proj1Desc: "Full-stack e-commerce platform built with Laravel, Tailwind CSS, and Bun runtime. Integrated dual payment gateway (Midtrans & Xendit) with real-time webhook callback engine. Deployed and managed on Linux Cloud VPS.",
     proj1Tech: ["Laravel", "Tailwind CSS", "JavaScript", "MySQL/SQL", "Git/GitHub"],
@@ -313,6 +315,61 @@ function SkillBadge({ name }) {
       <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: color, display: 'inline-block' }} />
       {name}
     </span>
+  );
+}
+
+function ProjectCard({ title, desc, techs, gradient, category, theme, isMobile }) {
+  return (
+    <div style={{
+      background: theme.cardBg, borderRadius: '20px', padding: '28px',
+      backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+      border: `1px solid ${theme.border}`,
+      transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+      cursor: 'pointer', position: 'relative', overflow: 'hidden',
+      display: 'flex', flexDirection: 'column',
+    }}
+    onMouseEnter={e => {
+      e.currentTarget.style.transform = 'translateY(-8px)';
+      e.currentTarget.style.boxShadow = `0 20px 60px rgba(99, 102, 241, 0.15)`;
+      e.currentTarget.style.borderColor = 'var(--accent)';
+    }}
+    onMouseLeave={e => {
+      e.currentTarget.style.transform = 'none';
+      e.currentTarget.style.boxShadow = 'none';
+      e.currentTarget.style.borderColor = theme.border;
+    }}
+    >
+      <div style={{
+        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+        marginBottom: '16px',
+      }}>
+        <div style={{ width: '40px', height: '4px', borderRadius: '2px', background: gradient }} />
+        <span style={{
+          fontSize: '0.65rem', fontWeight: '700', letterSpacing: '1px',
+          padding: '3px 10px', borderRadius: '20px',
+          background: category === 'RPA' ? 'rgba(99,102,241,0.15)' : 'rgba(16,185,129,0.15)',
+          color: category === 'RPA' ? '#818cf8' : '#34d399',
+          border: `1px solid ${category === 'RPA' ? 'rgba(99,102,241,0.3)' : 'rgba(16,185,129,0.3)'}`,
+        }}>{category}</span>
+      </div>
+      <h3 style={{
+        fontSize: '1.05rem', fontWeight: '700', color: theme.text,
+        marginBottom: '10px', lineHeight: '1.4',
+      }}>{title}</h3>
+      <p style={{
+        fontSize: '0.85rem', lineHeight: '1.7', color: theme.subtext,
+        marginBottom: '16px', flex: 1,
+      }}>{desc}</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'auto' }}>
+        {techs.map((tech, i) => (
+          <span key={i} style={{
+            fontSize: '0.65rem', fontWeight: '600', padding: '3px 10px',
+            borderRadius: '20px', background: 'rgba(99,102,241,0.1)',
+            color: '#818cf8', border: '1px solid rgba(99,102,241,0.2)',
+          }}>{tech}</span>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -809,7 +866,7 @@ export default function App() {
         </RevealSection>
       </section>
 
-      {/* PROJECT GALLERY */}
+      {/* GALLERY */}
       <section data-index={3} className="section-snap" style={{
         minHeight: '100vh', width: '100%', display: 'flex',
         flexDirection: 'column', justifyContent: 'center',
@@ -818,14 +875,14 @@ export default function App() {
       }}>
         <div style={{
           position: 'absolute', width: '500px', height: '500px',
-          borderRadius: '50%', background: 'radial-gradient(circle, rgba(244,63,94,0.06) 0%, transparent 70%)',
-          bottom: '-100px', right: '-100px', pointerEvents: 'none',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(99,102,241,0.06) 0%, transparent 70%)',
+          top: '-100px', left: '-100px', pointerEvents: 'none',
         }} />
 
         <RevealSection>
           <SectionHeading
-            title={t.projTitle}
-            gradient="linear-gradient(135deg, var(--rose), var(--amber))"
+            title={t.galleryTitle}
+            gradient="linear-gradient(135deg, var(--accent), var(--accent2))"
           />
         </RevealSection>
 
@@ -873,8 +930,50 @@ export default function App() {
         })}
       </section>
 
-      {/* CONTACT */}
+      {/* PROJECTS */}
       <section data-index={4} className="section-snap" style={{
+        minHeight: '100vh', width: '100%', display: 'flex',
+        flexDirection: 'column', justifyContent: 'center',
+        padding: isMobile ? '80px 24px' : '60px 10vw',
+        scrollSnapAlign: 'start', position: 'relative',
+      }}>
+        <div style={{
+          position: 'absolute', width: '500px', height: '500px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(244,63,94,0.06) 0%, transparent 70%)',
+          bottom: '-100px', right: '-100px', pointerEvents: 'none',
+        }} />
+
+        <RevealSection>
+          <SectionHeading
+            title={t.projTitle}
+            gradient="linear-gradient(135deg, var(--rose), var(--amber))"
+          />
+        </RevealSection>
+
+        <div style={{
+          display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
+          gap: '20px', maxWidth: '1000px', width: '100%',
+        }}>
+          {projects.map((proj, i) => (
+            <RevealSection key={i} delay={100 + i * 100}>
+              <div style={{ width: isMobile ? '100%' : '300px' }}>
+                <ProjectCard
+                  title={t[`${proj.key}Title`]}
+                  desc={t[`${proj.key}Desc`]}
+                  techs={t[`${proj.key}Tech`]}
+                  gradient={proj.gradient}
+                  category={proj.category}
+                  theme={theme}
+                  isMobile={isMobile}
+                />
+              </div>
+            </RevealSection>
+          ))}
+        </div>
+      </section>
+
+      {/* CONTACT */}
+      <section data-index={5} className="section-snap" style={{
         minHeight: '100vh', width: '100%', display: 'flex',
         flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
         padding: isMobile ? '80px 24px' : '60px 10vw',
