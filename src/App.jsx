@@ -333,17 +333,17 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
     >
       <div style={{
         position: 'relative', height: '240px', overflow: 'hidden',
-        background: gradient,
-      }}>
+        background: gradient, cursor: hasImage ? 'pointer' : 'default',
+      }}
+      onClick={() => { if (hasImage) onImageClick?.(currentImg); }}
+      >
         {hasImage ? (
           <>
             <img src={currentImg} alt={title}
               style={{
                 width: '100%', height: '100%', objectFit: 'cover',
                 transition: 'transform 0.5s ease', pointerEvents: 'none',
-                cursor: 'pointer',
               }}
-              onClick={() => onImageClick?.(currentImg)}
             />
             {imgs.length > 1 && (
               <>
