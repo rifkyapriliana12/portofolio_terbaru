@@ -109,9 +109,9 @@ const skillColors = {
 
 const projects = [
   { key: "proj1", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)", category: "E-COMMERCE" },
-  { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA" },
+  { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA", image: "/projects/dashboard.png" },
   { key: "proj3", gradient: "linear-gradient(135deg, #10b981, #6366f1)", category: "WEB" },
-  { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA" },
+  { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA", image: "/projects/fitur.png" },
   { key: "proj5", gradient: "linear-gradient(135deg, #06b6d4, #10b981)", category: "WEB" },
 ];
 
@@ -310,14 +310,14 @@ function SkillBadge({ name }) {
   );
 }
 
-function ProjectCard({ title, desc, techs, gradient, category, theme, isMobile }) {
+function ProjectCard({ title, desc, techs, gradient, category, theme, isMobile, image }) {
   return (
     <div style={{
-      background: theme.cardBg, borderRadius: '20px', padding: '28px',
+      background: theme.cardBg, borderRadius: '20px', overflow: 'hidden',
       backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
       border: `1px solid ${theme.border}`,
       transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-      cursor: 'pointer', position: 'relative', overflow: 'hidden',
+      cursor: 'pointer', position: 'relative',
       display: 'flex', flexDirection: 'column',
     }}
     onMouseEnter={e => {
@@ -331,11 +331,31 @@ function ProjectCard({ title, desc, techs, gradient, category, theme, isMobile }
       e.currentTarget.style.borderColor = theme.border;
     }}
     >
-      <div style={{
-        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
-        marginBottom: '16px',
-      }}>
-        <div style={{ width: '40px', height: '4px', borderRadius: '2px', background: gradient }} />
+      {image && (
+        <div style={{
+          width: '100%', height: '160px', overflow: 'hidden', flexShrink: 0,
+          background: theme.cardBg2, position: 'relative',
+        }}>
+          <img src={image} alt={title}
+            style={{
+              width: '100%', height: '100%', objectFit: 'cover',
+              transition: 'transform 0.4s ease',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; }}
+            onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+          />
+          <div style={{
+            position: 'absolute', bottom: 0, left: 0, right: 0, height: '40px',
+            background: 'linear-gradient(to top, rgba(0,0,0,0.4), transparent)',
+          }} />
+        </div>
+      )}
+      <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
+          marginBottom: '16px',
+        }}>
+          <div style={{ width: '40px', height: '4px', borderRadius: '2px', background: gradient }} />
         <span style={{
           fontSize: '0.65rem', fontWeight: '700', letterSpacing: '1px',
           padding: '3px 10px', borderRadius: '20px',
@@ -361,6 +381,7 @@ function ProjectCard({ title, desc, techs, gradient, category, theme, isMobile }
           }}>{tech}</span>
         ))}
       </div>
+    </div>
     </div>
   );
 }
@@ -836,6 +857,7 @@ export default function App() {
                   category={proj.category}
                   theme={theme}
                   isMobile={isMobile}
+                  image={proj.image}
                 />
               </div>
             </RevealSection>
