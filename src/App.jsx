@@ -108,9 +108,9 @@ const skillColors = {
 };
 
 const projects = [
-  { key: "proj1", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)", category: "E-COMMERCE", group: 0, image: "/projects/kenz.png" },
-  { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA", group: 1, image: "/projects/dashboard.png" },
-  { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA", group: 1, image: "/projects/fitur.png" },
+  { key: "proj1", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)", category: "E-COMMERCE", group: 0, images: ["/projects/kenz1.png","/projects/kenz2.png","/projects/kenz3.png","/projects/kenz4.png","/projects/kenz5.png","/projects/kenz6.png"] },
+  { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA", group: 1, images: ["/projects/dashboard.png"] },
+  { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA", group: 1, images: ["/projects/fitur.png"] },
   { key: "proj3", gradient: "linear-gradient(135deg, #10b981, #6366f1)", category: "WEB", group: 2 },
   { key: "proj5", gradient: "linear-gradient(135deg, #06b6d4, #10b981)", category: "WEB", group: 2 },
 ];
@@ -316,7 +316,12 @@ function SkillBadge({ name }) {
   );
 }
 
-function GalleryItem({ title, desc, techs, image, gradient, category, theme, isMobile, onImageClick }) {
+function GalleryItem({ title, desc, techs, images, gradient, category, theme, isMobile, onImageClick }) {
+  const [slide, setSlide] = useState(0);
+  const imgs = images || [];
+  const hasImage = imgs.length > 0;
+  const currentImg = imgs[slide] || null;
+
   return (
     <div style={{
       width: isMobile ? '100%' : '300px', borderRadius: '16px', overflow: 'hidden',
@@ -328,16 +333,59 @@ function GalleryItem({ title, desc, techs, image, gradient, category, theme, isM
     >
       <div style={{
         position: 'relative', height: '240px', overflow: 'hidden',
-        background: gradient, cursor: image ? 'pointer' : 'default',
-      }}
-      onClick={() => { if (image) onImageClick?.(); }}
-      >
-        {image ? (
-          <img src={image} alt={title} style={{
-            width: '100%', height: '100%', objectFit: 'cover',
-            transition: 'transform 0.5s ease', pointerEvents: 'none',
-          }}
-          />
+        background: gradient,
+      }}>
+        {hasImage ? (
+          <>
+            <img src={currentImg} alt={title}
+              style={{
+                width: '100%', height: '100%', objectFit: 'cover',
+                transition: 'transform 0.5s ease', pointerEvents: 'none',
+                cursor: 'pointer',
+              }}
+              onClick={() => onImageClick?.(currentImg)}
+            />
+            {imgs.length > 1 && (
+              <>
+                <button onClick={e => { e.stopPropagation(); setSlide(s => (s - 1 + imgs.length) % imgs.length); }}
+                  style={{
+                    position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)',
+                    background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', cursor: 'pointer',
+                    width: '28px', height: '28px', borderRadius: '50%', fontSize: '14px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2,
+                    opacity: 0, transition: 'opacity 0.3s',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.opacity = '1'; }}
+                  onMouseLeave={e => { e.currentTarget.style.opacity = '0'; }}
+                >‹</button>
+                <button onClick={e => { e.stopPropagation(); setSlide(s => (s + 1) % imgs.length); }}
+                  style={{
+                    position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)',
+                    background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', cursor: 'pointer',
+                    width: '28px', height: '28px', borderRadius: '50%', fontSize: '14px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2,
+                    opacity: 0, transition: 'opacity 0.3s',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.opacity = '1'; }}
+                  onMouseLeave={e => { e.currentTarget.style.opacity = '0'; }}
+                >›</button>
+                <div style={{
+                  position: 'absolute', bottom: '8px', left: '50%', transform: 'translateX(-50%)',
+                  display: 'flex', gap: '5px', zIndex: 2,
+                }}>
+                  {imgs.map((_, i) => (
+                    <div key={i} onClick={e => { e.stopPropagation(); setSlide(i); }}
+                      style={{
+                        width: '6px', height: '6px', borderRadius: '50%',
+                        background: i === slide ? '#fff' : 'rgba(255,255,255,0.4)',
+                        cursor: 'pointer', transition: 'all 0.3s',
+                      }}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </>
         ) : (
           <div style={{
             width: '100%', height: '100%', display: 'flex', alignItems: 'center',
@@ -347,16 +395,17 @@ function GalleryItem({ title, desc, techs, image, gradient, category, theme, isM
         <div style={{
           position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%',
           background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
+          pointerEvents: 'none',
         }} />
         <span style={{
           position: 'absolute', top: '14px', right: '14px',
           fontSize: '0.6rem', fontWeight: '700', letterSpacing: '1px',
-          padding: '4px 12px', borderRadius: '20px', color: '#fff',
+          padding: '4px 12px', borderRadius: '20px', color: '#fff', zIndex: 2,
           background: category === 'RPA' ? 'rgba(99,102,241,0.85)' : category === 'E-COMMERCE' ? 'rgba(245,158,11,0.85)' : 'rgba(16,185,129,0.85)',
         }}>{category}</span>
         <h3 style={{
-          position: 'absolute', bottom: '16px', left: '16px', right: '16px',
-          fontSize: '1rem', fontWeight: '700', color: '#fff', lineHeight: '1.3', margin: 0,
+          position: 'absolute', bottom: hasImage && imgs.length > 1 ? '28px' : '16px', left: '16px', right: '16px',
+          fontSize: '1rem', fontWeight: '700', color: '#fff', lineHeight: '1.3', margin: 0, zIndex: 2,
         }}>{title}</h3>
       </div>
       <div style={{ padding: '16px' }}>
@@ -860,12 +909,12 @@ export default function App() {
                       title={t[`${proj.key}Title`]}
                       desc={t[`${proj.key}Desc`]}
                       techs={t[`${proj.key}Tech`]}
-                      image={proj.image}
+                      images={proj.images}
                       gradient={proj.gradient}
                       category={proj.category}
                       theme={theme}
                       isMobile={isMobile}
-                      onImageClick={() => setLightbox(proj.image || null)}
+                      onImageClick={(url) => setLightbox(url)}
                     />
                   </RevealSection>
                 ))}
