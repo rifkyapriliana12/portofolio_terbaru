@@ -108,11 +108,17 @@ const skillColors = {
 };
 
 const projects = [
-  { key: "proj1", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)", category: "E-COMMERCE" },
-  { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA", image: "/projects/dashboard.png" },
-  { key: "proj3", gradient: "linear-gradient(135deg, #10b981, #6366f1)", category: "WEB" },
-  { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA", image: "/projects/fitur.png" },
-  { key: "proj5", gradient: "linear-gradient(135deg, #06b6d4, #10b981)", category: "WEB" },
+  { key: "proj1", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)", category: "E-COMMERCE", group: 0 },
+  { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA", group: 1, image: "/projects/dashboard.png" },
+  { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA", group: 1, image: "/projects/fitur.png" },
+  { key: "proj3", gradient: "linear-gradient(135deg, #10b981, #6366f1)", category: "WEB", group: 2 },
+  { key: "proj5", gradient: "linear-gradient(135deg, #06b6d4, #10b981)", category: "WEB", group: 2 },
+];
+
+const galleryGroups = [
+  { label: "E-Commerce / Marketplace", icon: "🛒", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)" },
+  { label: "RPA Automation", icon: "⚡", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)" },
+  { label: "Web Development", icon: "🌐", gradient: "linear-gradient(135deg, #10b981, #6366f1)" },
 ];
 
 function useWindowSize() {
@@ -835,34 +841,52 @@ export default function App() {
             title={t.projTitle}
             gradient="linear-gradient(135deg, var(--rose), var(--amber))"
           />
-          <p style={{
-            color: theme.subtext, fontSize: '0.9rem', marginBottom: '28px', marginTop: '-20px',
-          }}>
-            {lang === 'id' ? '🗂️ RPA Automation · 🌐 Web Development' : '🗂️ RPA Automation · 🌐 Web Development'}
-          </p>
         </RevealSection>
 
-        <div style={{
-          display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
-          gap: '20px', maxWidth: '1000px', width: '100%',
-        }}>
-          {projects.map((proj, i) => (
-            <RevealSection key={i} delay={100 + i * 100}>
-              <div style={{ width: isMobile ? '100%' : '300px' }}>
-                <ProjectCard
-                  title={t[`${proj.key}Title`]}
-                  desc={t[`${proj.key}Desc`]}
-                  techs={t[`${proj.key}Tech`]}
-                  gradient={proj.gradient}
-                  category={proj.category}
-                  theme={theme}
-                  isMobile={isMobile}
-                  image={proj.image}
-                />
+        {galleryGroups.map((group, gi) => {
+          const groupProjects = projects.filter(p => p.group === gi);
+          if (groupProjects.length === 0) return null;
+          return (
+            <div key={gi} style={{ width: '100%', maxWidth: '1000px', marginBottom: gi < galleryGroups.length - 1 ? '40px' : 0 }}>
+              <RevealSection delay={gi * 100}>
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: '12px',
+                  marginBottom: '20px',
+                }}>
+                  <span style={{ fontSize: '1.4rem' }}>{group.icon}</span>
+                  <h3 style={{
+                    fontSize: '1.3rem', fontWeight: '700', color: theme.text,
+                    background: group.gradient,
+                    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text',
+                  }}>{group.label}</h3>
+                  <div style={{ flex: 1, height: '1px', background: theme.border }} />
+                </div>
+              </RevealSection>
+              <div style={{
+                display: 'flex', flexWrap: 'wrap', gap: '20px',
+                justifyContent: isMobile ? 'center' : 'flex-start',
+              }}>
+                {groupProjects.map((proj, i) => (
+                  <RevealSection key={i} delay={200 + i * 100}>
+                    <div style={{ width: isMobile ? '100%' : groupProjects.length > 2 ? '300px' : '380px' }}>
+                      <ProjectCard
+                        title={t[`${proj.key}Title`]}
+                        desc={t[`${proj.key}Desc`]}
+                        techs={t[`${proj.key}Tech`]}
+                        gradient={proj.gradient}
+                        category={proj.category}
+                        theme={theme}
+                        isMobile={isMobile}
+                        image={proj.image}
+                      />
+                    </div>
+                  </RevealSection>
+                ))}
               </div>
-            </RevealSection>
-          ))}
-        </div>
+            </div>
+          );
+        })}
       </section>
 
       {/* CONTACT */}
