@@ -318,6 +318,7 @@ function SkillBadge({ name }) {
 
 function GalleryItem({ title, desc, techs, images, gradient, category, theme, isMobile, onImageClick }) {
   const [slide, setSlide] = useState(0);
+  const [hovered, setHovered] = useState(false);
   const imgs = images || [];
   const hasImage = imgs.length > 0;
   const currentImg = imgs[slide] || null;
@@ -336,6 +337,8 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
         background: gradient, cursor: hasImage ? 'pointer' : 'default',
       }}
       onClick={() => { if (hasImage) onImageClick?.(currentImg); }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       >
         {hasImage ? (
           <>
@@ -350,24 +353,20 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
                 <button onClick={e => { e.stopPropagation(); setSlide(s => (s - 1 + imgs.length) % imgs.length); }}
                   style={{
                     position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)',
-                    background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', cursor: 'pointer',
-                    width: '28px', height: '28px', borderRadius: '50%', fontSize: '14px',
+                    background: 'rgba(0,0,0,0.45)', border: 'none', color: '#fff', cursor: 'pointer',
+                    width: '30px', height: '30px', borderRadius: '50%', fontSize: '16px',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2,
-                    opacity: 0, transition: 'opacity 0.3s',
+                    opacity: hovered ? 1 : 0.5, transition: 'opacity 0.3s',
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.opacity = '1'; }}
-                  onMouseLeave={e => { e.currentTarget.style.opacity = '0'; }}
                 >‹</button>
                 <button onClick={e => { e.stopPropagation(); setSlide(s => (s + 1) % imgs.length); }}
                   style={{
                     position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)',
-                    background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', cursor: 'pointer',
-                    width: '28px', height: '28px', borderRadius: '50%', fontSize: '14px',
+                    background: 'rgba(0,0,0,0.45)', border: 'none', color: '#fff', cursor: 'pointer',
+                    width: '30px', height: '30px', borderRadius: '50%', fontSize: '16px',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2,
-                    opacity: 0, transition: 'opacity 0.3s',
+                    opacity: hovered ? 1 : 0.5, transition: 'opacity 0.3s',
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.opacity = '1'; }}
-                  onMouseLeave={e => { e.currentTarget.style.opacity = '0'; }}
                 >›</button>
                 <div style={{
                   position: 'absolute', bottom: '8px', left: '50%', transform: 'translateX(-50%)',
