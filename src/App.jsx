@@ -325,9 +325,9 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
 
   return (
     <div style={{
-      width: isMobile ? '100%' : '300px', borderRadius: '16px', overflow: 'hidden',
+      width: '100%', borderRadius: '16px', overflow: 'hidden',
       background: theme.cardBg, border: `1px solid ${theme.border}`,
-      transition: 'all 0.4s ease',
+      transition: 'all 0.4s ease', display: 'flex', flexDirection: 'column',
     }}
     onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,0,0,0.15)'; }}
     onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}
@@ -407,11 +407,11 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
           fontSize: '1rem', fontWeight: '700', color: '#fff', lineHeight: '1.3', margin: 0, zIndex: 2,
         }}>{title}</h3>
       </div>
-      <div style={{ padding: '16px' }}>
+      <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
         <p style={{
           fontSize: '0.8rem', lineHeight: '1.6', color: theme.subtext,
           margin: 0, marginBottom: '12px',
-          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', flex: 1,
         }}>{desc}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
           {techs.slice(0, 4).map((tech, i) => (
@@ -550,7 +550,7 @@ export default function App() {
       <section data-index={0} className="section-snap" style={{
         minHeight: '100vh', width: '100%', display: 'flex',
         flexDirection: 'column', justifyContent: 'center',
-        padding: isMobile ? '80px 28px 40px' : '80px 10vw 40px',
+        padding: isMobile ? '80px 24px 40px' : '80px 10vw',
         scrollSnapAlign: 'start', position: 'relative', overflow: 'hidden',
       }}>
         <div style={{
@@ -667,7 +667,7 @@ export default function App() {
                     background: theme.cardBg, color: theme.text, cursor: 'pointer',
                     fontWeight: '600', fontSize: '0.9rem', textDecoration: 'none',
                     backdropFilter: 'blur(10px)',
-                    transition: 'all 0.3s ease', display: 'inline-block',
+                    transition: 'all 0.3s ease', display: 'inline-flex', alignItems: 'center',
                     fontFamily: 'Inter, sans-serif',
                   }}
                   onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
@@ -675,15 +675,15 @@ export default function App() {
             >{t.btnGithub} →</a>
             <a href="https://linkedin.com/in/rifky-apriliana" target="_blank" rel="noreferrer"
               style={{
-                padding: '16px 38px', borderRadius: '50px',
+                padding: '12px 28px', borderRadius: '50px',
                 border: `1px solid ${theme.border}`,
                 background: theme.cardBg, color: theme.text, cursor: 'pointer',
-                fontWeight: '700', fontSize: '1rem', textDecoration: 'none',
+                fontWeight: '600', fontSize: '0.9rem', textDecoration: 'none',
                 backdropFilter: 'blur(10px)',
-                transition: 'all 0.3s ease', display: 'inline-block',
+                transition: 'all 0.3s ease', display: 'inline-flex', alignItems: 'center',
                 fontFamily: 'Inter, sans-serif',
               }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.05)'; e.currentTarget.style.background = theme.cardBg2; }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
               onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
             >{t.btnLinkedin} →</a>
               </div>
@@ -900,11 +900,12 @@ export default function App() {
               </RevealSection>
               <div style={{
                 display: 'flex', flexWrap: 'wrap', gap: '24px',
-                justifyContent: isMobile ? 'center' : 'flex-start',
+                justifyContent: 'center',
               }}>
                 {groupProjects.map((proj, i) => (
                   <RevealSection key={i} delay={200 + i * 100}>
-                    <GalleryItem
+                    <div style={{ width: isMobile ? '100%' : '300px' }}>
+                      <GalleryItem
                       title={t[`${proj.key}Title`]}
                       desc={t[`${proj.key}Desc`]}
                       techs={t[`${proj.key}Tech`]}
@@ -915,6 +916,7 @@ export default function App() {
                       isMobile={isMobile}
                       onImageClick={(url) => setLightbox(url)}
                     />
+                    </div>
                   </RevealSection>
                 ))}
               </div>
