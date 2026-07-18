@@ -27,7 +27,7 @@ const textData = {
       "Database": ["MySQL/SQL"],
       "Tools": ["Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"]
     },
-    projTitle: "Proyek Terpilih",
+    projTitle: "Galeri Projek",
     proj1Title: "Kenz Perfume Custom E-Commerce (2026)",
     proj1Desc: "Full-stack e-commerce platform berbasis Laravel dengan Tailwind CSS dan Bun runtime. Integrasi dual payment gateway (Midtrans & Xendit) serta real-time webhook callback engine. Deployment dan manajemen server di Linux Cloud VPS.",
     proj1Tech: ["Laravel", "Tailwind CSS", "JavaScript", "MySQL/SQL", "Git/GitHub"],
@@ -75,7 +75,7 @@ const textData = {
       "Database": ["MySQL/SQL"],
       "Tools": ["Git/GitHub", "Bun", "Linux Cloud VPS", "Postman", "VS Code"]
     },
-    projTitle: "Selected Projects",
+    projTitle: "Project Gallery",
     proj1Title: "Kenz Perfume Custom E-Commerce (2026)",
     proj1Desc: "Full-stack e-commerce platform built with Laravel, Tailwind CSS, and Bun runtime. Integrated dual payment gateway (Midtrans & Xendit) with real-time webhook callback engine. Deployed and managed on Linux Cloud VPS.",
     proj1Tech: ["Laravel", "Tailwind CSS", "JavaScript", "MySQL/SQL", "Git/GitHub"],
@@ -316,78 +316,64 @@ function SkillBadge({ name }) {
   );
 }
 
-function ProjectCard({ title, desc, techs, gradient, category, theme, isMobile, image }) {
+function GalleryItem({ title, desc, techs, image, gradient, category, theme, isMobile }) {
   return (
     <div style={{
-      background: theme.cardBg, borderRadius: '20px', overflow: 'hidden',
-      backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
-      border: `1px solid ${theme.border}`,
-      transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-      cursor: 'pointer', position: 'relative',
-      display: 'flex', flexDirection: 'column',
+      width: isMobile ? '100%' : '300px', borderRadius: '16px', overflow: 'hidden',
+      background: theme.cardBg, border: `1px solid ${theme.border}`,
+      transition: 'all 0.4s ease', cursor: 'pointer',
     }}
-    onMouseEnter={e => {
-      e.currentTarget.style.transform = 'translateY(-8px)';
-      e.currentTarget.style.boxShadow = `0 20px 60px rgba(99, 102, 241, 0.15)`;
-      e.currentTarget.style.borderColor = 'var(--accent)';
-    }}
-    onMouseLeave={e => {
-      e.currentTarget.style.transform = 'none';
-      e.currentTarget.style.boxShadow = 'none';
-      e.currentTarget.style.borderColor = theme.border;
-    }}
+    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,0,0,0.15)'; }}
+    onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}
     >
-      {image && (
-        <div style={{
-          width: '100%', height: '160px', overflow: 'hidden', flexShrink: 0,
-          background: theme.cardBg2, position: 'relative',
-        }}>
-          <img src={image} alt={title}
-            style={{
-              width: '100%', height: '100%', objectFit: 'cover',
-              transition: 'transform 0.4s ease',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
+      <div style={{
+        position: 'relative', height: '240px', overflow: 'hidden',
+        background: gradient,
+      }}>
+        {image ? (
+          <img src={image} alt={title} style={{
+            width: '100%', height: '100%', objectFit: 'cover',
+            transition: 'transform 0.5s ease',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; }}
+          onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
           />
+        ) : (
           <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0, height: '40px',
-            background: 'linear-gradient(to top, rgba(0,0,0,0.4), transparent)',
-          }} />
-        </div>
-      )}
-      <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+            width: '100%', height: '100%', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', fontSize: '3rem', opacity: 0.25,
+          }}>📁</div>
+        )}
         <div style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
-          marginBottom: '16px',
-        }}>
-          <div style={{ width: '40px', height: '4px', borderRadius: '2px', background: gradient }} />
+          position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%',
+          background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
+        }} />
         <span style={{
-          fontSize: '0.65rem', fontWeight: '700', letterSpacing: '1px',
-          padding: '3px 10px', borderRadius: '20px',
-          background: category === 'RPA' ? 'rgba(99,102,241,0.15)' : 'rgba(16,185,129,0.15)',
-          color: category === 'RPA' ? '#818cf8' : '#34d399',
-          border: `1px solid ${category === 'RPA' ? 'rgba(99,102,241,0.3)' : 'rgba(16,185,129,0.3)'}`,
+          position: 'absolute', top: '14px', right: '14px',
+          fontSize: '0.6rem', fontWeight: '700', letterSpacing: '1px',
+          padding: '4px 12px', borderRadius: '20px', color: '#fff',
+          background: category === 'RPA' ? 'rgba(99,102,241,0.85)' : category === 'E-COMMERCE' ? 'rgba(245,158,11,0.85)' : 'rgba(16,185,129,0.85)',
         }}>{category}</span>
+        <h3 style={{
+          position: 'absolute', bottom: '16px', left: '16px', right: '16px',
+          fontSize: '1rem', fontWeight: '700', color: '#fff', lineHeight: '1.3', margin: 0,
+        }}>{title}</h3>
       </div>
-      <h3 style={{
-        fontSize: '1.05rem', fontWeight: '700', color: theme.text,
-        marginBottom: '10px', lineHeight: '1.4',
-      }}>{title}</h3>
-      <p style={{
-        fontSize: '0.85rem', lineHeight: '1.7', color: theme.subtext,
-        marginBottom: '16px', flex: 1,
-      }}>{desc}</p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'auto' }}>
-        {techs.map((tech, i) => (
-          <span key={i} style={{
-            fontSize: '0.65rem', fontWeight: '600', padding: '3px 10px',
-            borderRadius: '20px', background: 'rgba(99,102,241,0.1)',
-            color: '#818cf8', border: '1px solid rgba(99,102,241,0.2)',
-          }}>{tech}</span>
-        ))}
+      <div style={{ padding: '16px' }}>
+        <p style={{
+          fontSize: '0.8rem', lineHeight: '1.6', color: theme.subtext,
+          margin: 0, marginBottom: '12px',
+          display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+        }}>{desc}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+          {techs.slice(0, 4).map((tech, i) => (
+            <span key={i} style={{
+              fontSize: '0.6rem', fontWeight: '600', padding: '2px 8px',
+              borderRadius: '12px', background: 'rgba(99,102,241,0.08)', color: '#818cf8',
+            }}>{tech}</span>
+          ))}
+        </div>
       </div>
-    </div>
     </div>
   );
 }
@@ -823,7 +809,7 @@ export default function App() {
         </RevealSection>
       </section>
 
-      {/* PROJECTS */}
+      {/* PROJECT GALLERY */}
       <section data-index={3} className="section-snap" style={{
         minHeight: '100vh', width: '100%', display: 'flex',
         flexDirection: 'column', justifyContent: 'center',
@@ -851,36 +837,34 @@ export default function App() {
               <RevealSection delay={gi * 100}>
                 <div style={{
                   display: 'flex', alignItems: 'center', gap: '12px',
-                  marginBottom: '20px',
+                  marginBottom: '24px',
                 }}>
-                  <span style={{ fontSize: '1.4rem' }}>{group.icon}</span>
+                  <span style={{ fontSize: '1.5rem' }}>{group.icon}</span>
                   <h3 style={{
-                    fontSize: '1.3rem', fontWeight: '700', color: theme.text,
+                    fontSize: '1.4rem', fontWeight: '700', color: theme.text,
                     background: group.gradient,
                     WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
                     backgroundClip: 'text',
                   }}>{group.label}</h3>
-                  <div style={{ flex: 1, height: '1px', background: theme.border }} />
+                  <div style={{ flex: 1, height: '1px', background: `linear-gradient(to right, ${theme.border}, transparent)` }} />
                 </div>
               </RevealSection>
               <div style={{
-                display: 'flex', flexWrap: 'wrap', gap: '20px',
+                display: 'flex', flexWrap: 'wrap', gap: '24px',
                 justifyContent: isMobile ? 'center' : 'flex-start',
               }}>
                 {groupProjects.map((proj, i) => (
                   <RevealSection key={i} delay={200 + i * 100}>
-                    <div style={{ width: isMobile ? '100%' : groupProjects.length > 2 ? '300px' : '380px' }}>
-                      <ProjectCard
-                        title={t[`${proj.key}Title`]}
-                        desc={t[`${proj.key}Desc`]}
-                        techs={t[`${proj.key}Tech`]}
-                        gradient={proj.gradient}
-                        category={proj.category}
-                        theme={theme}
-                        isMobile={isMobile}
-                        image={proj.image}
-                      />
-                    </div>
+                    <GalleryItem
+                      title={t[`${proj.key}Title`]}
+                      desc={t[`${proj.key}Desc`]}
+                      techs={t[`${proj.key}Tech`]}
+                      image={proj.image}
+                      gradient={proj.gradient}
+                      category={proj.category}
+                      theme={theme}
+                      isMobile={isMobile}
+                    />
                   </RevealSection>
                 ))}
               </div>
