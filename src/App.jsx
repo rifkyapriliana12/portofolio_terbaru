@@ -111,7 +111,7 @@ const projects = [
   { key: "proj1", gradient: "linear-gradient(135deg, #f59e0b, #f43f5e)", category: "E-COMMERCE", group: 0, images: ["/projects/kenz1.png","/projects/kenz2.png","/projects/kenz3.png","/projects/kenz4.png","/projects/kenz5.png","/projects/kenz6.png"] },
   { key: "proj2", gradient: "linear-gradient(135deg, #6366f1, #06b6d4)", category: "RPA", group: 1, images: ["/projects/dashboard.png"] },
   { key: "proj4", gradient: "linear-gradient(135deg, #f43f5e, #f59e0b)", category: "RPA", group: 1, images: ["/projects/fitur.png"] },
-  { key: "proj3", gradient: "linear-gradient(135deg, #10b981, #6366f1)", category: "WEB", group: 2 },
+  { key: "proj3", gradient: "linear-gradient(135deg, #10b981, #6366f1)", category: "WEB", group: 2, images: ["/projects/sitangga1.jpg","/projects/sitangga2.jpg","/projects/sitangga3.jpg","/projects/sitangga4.jpg","/projects/sitangga5.jpg","/projects/sitangga6.jpg"] },
   { key: "proj5", gradient: "linear-gradient(135deg, #06b6d4, #10b981)", category: "WEB", group: 2 },
 ];
 
