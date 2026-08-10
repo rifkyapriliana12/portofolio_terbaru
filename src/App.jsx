@@ -273,17 +273,17 @@ function Navbar({ items, activeSection, onNavClick, isMobile, isMenuOpen, setIsM
   );
 }
 
-function SectionHeading({ title, gradient }) {
+function SectionHeading({ title, gradient, isMobile }) {
   return (
     <>
-      <h2 style={{
-        fontSize: '2.8rem', fontWeight: '800', marginBottom: '8px',
-        background: gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
-      }}>{title}</h2>
-      <div style={{
-        width: '60px', height: '4px', borderRadius: '2px',
-        background: gradient, marginBottom: '32px',
-      }} />
+          <h2 style={{
+            fontSize: isMobile ? '2rem' : '2.8rem', fontWeight: '800', marginBottom: '8px',
+            background: gradient, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+          }}>{title}</h2>
+          <div style={{
+            width: '60px', height: '4px', borderRadius: '2px',
+            background: gradient, marginBottom: isMobile ? '24px' : '32px',
+          }} />
     </>
   );
 }
@@ -292,11 +292,11 @@ function SkillBadge({ name }) {
   const color = skillColors[name] || '#6366f1';
   return (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: '8px',
-      padding: '8px 18px', borderRadius: '50px',
-      fontSize: '0.88rem', fontWeight: '600',
+      display: 'inline-flex', alignItems: 'center', gap: '6px',
+      padding: '5px 14px', borderRadius: '50px',
+      fontSize: '0.78rem', fontWeight: '600',
       background: `${color}15`, color: color,
-      border: `1px solid ${color}30`,
+      border: `1px solid ${color}25`,
       transition: 'all 0.3s ease', cursor: 'default',
     }}
     onMouseEnter={e => {
@@ -428,25 +428,21 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
 
 function ExpCard({ role, desc, icon, theme, isLast }) {
   return (
-    <div style={{ display: 'flex', gap: '16px', marginBottom: isLast ? 0 : '12px' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <div style={{
-          width: '40px', height: '40px', borderRadius: '12px',
-          background: 'var(--accent)', display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: '1.1rem', flexShrink: 0,
-        }}>{icon}</div>
-        {!isLast && <div style={{
-          width: '2px', flex: 1, minHeight: '20px',
-          background: `linear-gradient(to bottom, var(--accent), transparent)`,
-          opacity: 0.3,
-        }} />}
-      </div>
+    <div style={{
+      display: 'flex', gap: '14px', padding: '16px', borderRadius: '14px',
+      background: theme.cardBg2, border: `1px solid ${theme.border}`,
+      borderLeft: '3px solid var(--accent)', marginBottom: isLast ? 0 : '10px',
+    }}>
       <div style={{
-        padding: '16px 20px', borderRadius: '14px',
-        background: theme.cardBg2, border: `1px solid ${theme.border}`, flex: 1,
+        width: '36px', height: '36px', borderRadius: '10px',
+        background: 'rgba(99,102,241,0.12)', display: 'flex',
+        alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0,
       }}>
-        <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.92rem', marginBottom: '6px' }}>{role}</h4>
-        <p style={{ color: theme.subtext, fontSize: '0.85rem', lineHeight: '1.6', margin: 0 }}>{desc}</p>
+        {icon}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.85rem', marginBottom: '3px' }}>{role}</h4>
+        <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.55', margin: 0 }}>{desc}</p>
       </div>
     </div>
   );
@@ -647,7 +643,7 @@ export default function App() {
                   onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 35px rgba(99, 102, 241, 0.5)'; }}
                   onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 8px 25px rgba(99, 102, 241, 0.35)'; }}
                 >{t.btnEmail} →</button>
-                <a href="/CV_Rifky.pdf" target="_blank" download
+                <a href="/CV_ATS_Rifky_Apriliana_Arya_Putra.pdf" target="_blank" download
                   style={{
                     padding: '12px 28px', borderRadius: '50px',
                     border: `1px solid ${theme.border}`,
@@ -725,25 +721,26 @@ export default function App() {
           <SectionHeading
             title={t.aboutTitle}
             gradient="linear-gradient(135deg, var(--accent), var(--accent2))"
+            isMobile={isMobile}
           />
         </RevealSection>
 
         <RevealSection delay={200}>
           <div style={{
             maxWidth: '700px', width: '100%',
-            background: theme.cardBg, borderRadius: '24px', padding: '36px',
+            background: theme.cardBg, borderRadius: '20px', padding: '28px',
             backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             border: `1px solid ${theme.border}`,
             transition: 'all 0.3s ease',
           }}>
             <p style={{
-              color: theme.subtext, fontSize: '1rem', lineHeight: '1.8',
-              marginBottom: '32px',
+              color: theme.subtext, fontSize: '0.95rem', lineHeight: '1.85',
+              marginBottom: '24px',
             }}>{t.aboutDesc}</p>
 
             <h3 style={{
-              color: 'var(--accent)', fontWeight: '700', fontSize: '1rem',
-              marginBottom: '20px', letterSpacing: '1px',
+              color: 'var(--accent)', fontWeight: '700', fontSize: '0.9rem',
+              marginBottom: '16px', letterSpacing: '1px',
             }}>
               <span style={{ marginRight: '8px' }}>▌</span>{t.expTitle}
             </h3>
@@ -771,36 +768,38 @@ export default function App() {
           <SectionHeading
             title={t.skillsTitle}
             gradient="linear-gradient(135deg, var(--emerald), var(--accent))"
+            isMobile={isMobile}
           />
         </RevealSection>
 
         <RevealSection delay={200}>
           <div style={{
             maxWidth: '700px', width: '100%',
-            background: theme.cardBg, borderRadius: '24px', padding: '36px',
+            background: theme.cardBg, borderRadius: '20px', padding: '28px',
             backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             border: `1px solid ${theme.border}`, marginBottom: '20px',
           }}>
             <h3 style={{
-              color: 'var(--emerald)', fontWeight: '700', fontSize: '0.95rem',
+              color: 'var(--emerald)', fontWeight: '700', fontSize: '0.85rem',
               marginBottom: '16px', letterSpacing: '1px',
             }}>
               <span style={{ marginRight: '8px' }}>▌</span>{t.orgTitle}
             </h3>
             <div style={{
-              padding: '18px', borderRadius: '14px',
+              padding: '16px', borderRadius: '12px',
               background: theme.cardBg2, border: `1px solid ${theme.border}`,
-              marginBottom: '10px',
+              borderLeft: '3px solid var(--emerald)', marginBottom: '10px',
             }}>
-              <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.9rem', marginBottom: '4px' }}>{t.org1Role}</h4>
-              <p style={{ color: theme.subtext, fontSize: '0.85rem', lineHeight: '1.5', margin: 0 }}>{t.org1Desc}</p>
+              <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.85rem', marginBottom: '3px' }}>{t.org1Role}</h4>
+              <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.55', margin: 0 }}>{t.org1Desc}</p>
             </div>
             <div style={{
-              padding: '18px', borderRadius: '14px',
+              padding: '16px', borderRadius: '12px',
               background: theme.cardBg2, border: `1px solid ${theme.border}`,
+              borderLeft: '3px solid var(--emerald)',
             }}>
-              <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.9rem', marginBottom: '4px' }}>{t.org2Role}</h4>
-              <p style={{ color: theme.subtext, fontSize: '0.85rem', lineHeight: '1.5', margin: 0 }}>{t.org2Desc}</p>
+              <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.85rem', marginBottom: '3px' }}>{t.org2Role}</h4>
+              <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.55', margin: 0 }}>{t.org2Desc}</p>
             </div>
           </div>
         </RevealSection>
@@ -808,48 +807,51 @@ export default function App() {
         <RevealSection delay={300}>
           <div style={{
             maxWidth: '700px', width: '100%',
-            background: theme.cardBg, borderRadius: '24px', padding: '36px',
+            background: theme.cardBg, borderRadius: '20px', padding: '28px',
             backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
             border: `1px solid ${theme.border}`,
           }}>
             <h3 style={{
-              color: 'var(--emerald)', fontWeight: '700', fontSize: '0.95rem',
-              marginBottom: '24px', letterSpacing: '1px',
+              color: 'var(--emerald)', fontWeight: '700', fontSize: '0.85rem',
+              marginBottom: '20px', letterSpacing: '1px',
             }}>
               <span style={{ marginRight: '8px' }}>▌</span>{t.techTitle}
             </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '20px' }}>
             {Object.entries(t.skillCategories || {}).map(([cat, skills]) => (
-              <div key={cat} style={{ marginBottom: '20px' }}>
+              <div key={cat}>
                 <p style={{
-                  fontSize: '0.7rem', fontWeight: '700', letterSpacing: '1px',
-                  color: theme.subtext, textTransform: 'uppercase', marginBottom: '10px',
-                  opacity: 0.6,
+                  fontSize: '0.65rem', fontWeight: '700', letterSpacing: '1px',
+                  color: theme.subtext, textTransform: 'uppercase', marginBottom: '8px',
+                  opacity: 0.5,
                 }}>{cat}</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                   {skills.map((skill, i) => (
                     <SkillBadge key={i} name={skill} />
                   ))}
                 </div>
               </div>
             ))}
+            </div>
             <div style={{
-              marginTop: '28px', paddingTop: '24px',
+              marginTop: '24px', paddingTop: '20px',
               borderTop: `1px solid ${theme.border}`,
             }}>
               <p style={{
-                fontSize: '0.7rem', fontWeight: '700', letterSpacing: '1px',
-                color: theme.subtext, textTransform: 'uppercase', marginBottom: '12px',
-                opacity: 0.6,
+                fontSize: '0.65rem', fontWeight: '700', letterSpacing: '1px',
+                color: theme.subtext, textTransform: 'uppercase', marginBottom: '10px',
+                opacity: 0.5,
               }}>Soft Skills</p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {t.softSkillsList.map((skill, i) => (
                   <span key={i} style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '6px',
-                    padding: '6px 16px', borderRadius: '50px',
-                    fontSize: '0.82rem', fontWeight: '500',
-                    background: theme.cardBg2, color: theme.subtext,
-                    border: `1px solid ${theme.border}`,
+                    display: 'inline-flex', alignItems: 'center', gap: '5px',
+                    padding: '5px 14px', borderRadius: '50px',
+                    fontSize: '0.78rem', fontWeight: '500',
+                    background: 'rgba(99,102,241,0.08)', color: theme.subtext,
+                    border: '1px solid rgba(99,102,241,0.15)',
                   }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent)', opacity: 0.5 }} />
                     {skill}
                   </span>
                 ))}
@@ -876,6 +878,7 @@ export default function App() {
           <SectionHeading
             title={t.projTitle}
             gradient="linear-gradient(135deg, var(--rose), var(--amber))"
+            isMobile={isMobile}
           />
         </RevealSection>
 
@@ -948,36 +951,36 @@ export default function App() {
 
         <RevealSection delay={200}>
           <p style={{
-            color: theme.subtext, fontSize: isMobile ? '1rem' : '1.15rem',
-            maxWidth: '520px', lineHeight: '1.8', marginBottom: '40px', marginTop: '8px',
+            color: theme.subtext, fontSize: isMobile ? '0.95rem' : '1.1rem',
+            maxWidth: '500px', lineHeight: '1.8', marginBottom: '36px', marginTop: '4px',
           }}>{t.contactDesc}</p>
         </RevealSection>
 
         <RevealSection delay={400}>
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', justifyContent: 'center' }}>
             <a href="mailto:rifkiapriliana12@gmail.com"
               style={{
-                padding: '16px 38px', borderRadius: '50px', border: 'none',
+                padding: '15px 36px', borderRadius: '50px', border: 'none',
                 background: 'linear-gradient(135deg, var(--rose), #e11d48)',
-                color: 'white', cursor: 'pointer', fontWeight: '700', fontSize: '1rem',
+                color: 'white', cursor: 'pointer', fontWeight: '700', fontSize: '0.95rem',
                 textDecoration: 'none', display: 'inline-block',
                 boxShadow: '0 8px 30px rgba(244, 63, 94, 0.35)',
                 transition: 'all 0.3s ease', fontFamily: 'Inter, sans-serif',
               }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.05)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(244, 63, 94, 0.5)'; }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(244, 63, 94, 0.5)'; }}
               onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 8px 30px rgba(244, 63, 94, 0.35)'; }}
             >{t.btnEmail} →</a>
             <a href="https://github.com/rifkyapriliana12" target="_blank" rel="noreferrer"
               style={{
-                padding: '16px 38px', borderRadius: '50px',
+                padding: '15px 36px', borderRadius: '50px',
                 border: `1px solid ${theme.border}`,
                 background: theme.cardBg, color: theme.text, cursor: 'pointer',
-                fontWeight: '700', fontSize: '1rem', textDecoration: 'none',
+                fontWeight: '700', fontSize: '0.95rem', textDecoration: 'none',
                 backdropFilter: 'blur(10px)',
                 transition: 'all 0.3s ease', display: 'inline-block',
                 fontFamily: 'Inter, sans-serif',
               }}
-              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.05)'; e.currentTarget.style.background = theme.cardBg2; }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
               onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
             >{t.btnGithub} →</a>
           </div>
