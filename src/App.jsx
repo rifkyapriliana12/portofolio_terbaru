@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 const textData = {
   id: {
-    nav: ["BERANDA", "TENTANG", "KEAHLIAN", "PROYEK", "KONTAK"],
+    nav: ["BERANDA", "TENTANG", "PENDIDIKAN", "KEAHLIAN", "PROYEK", "KONTAK"],
     subtitle: "WEBSITE & RPA DEVELOPER",
     aboutTitle: "Tentang Saya",
     aboutDesc: "Lulusan S1 Teknik Informatika Universitas Muhammadiyah Cirebon dengan spesialisasi di bidang Web Development dan Robotic Process Automation (RPA). Berpengalaman membangun full-stack e-commerce platform menggunakan Laravel, Tailwind CSS, dan Bun runtime dengan integrasi dual payment gateway (Midtrans & Xendit). Juga berhasil merancang aplikasi desktop drag & drop otomatisasi berbasis Python Selenium untuk mengotomatiskan operasional warehouse di Infor LN dan proses HR di Sunfish — mereduksi pekerjaan manual hingga 70%. Terbiasa dengan deployment dan manajemen server di lingkungan Linux Cloud VPS.",
@@ -11,6 +11,11 @@ const textData = {
     exp1Desc: "Membangun aplikasi desktop drag & drop otomatisasi berbasis Python Selenium dari nol. Mengotomatiskan proses warehouse, adjustment inventory di Infor LN, serta cuti & reimbursement di Sunfish — mengurangi pekerjaan manual hingga ~70%.",
     exp2Role: "Website Developer - PT Buana Sinergi Integrasi (2024)",
     exp2Desc: "Mengembangkan sistem manajemen inventaris berbasis web untuk memantau stok dan mencatat barang masuk/keluar.",
+    eduTitle: "Pendidikan",
+    edu1Role: "S1 Teknik Informatika",
+    edu1Place: "Universitas Muhammadiyah Cirebon",
+    edu1Year: "2021 - 2025",
+    edu1Desc: "Memfokuskan studi pada Web Development dan Robotic Process Automation (RPA). Aktif dalam organisasi mahasiswa dan pengembangan diri di bidang teknologi.",
     skillsTitle: "Organisasi & Keahlian",
     orgTitle: "Pengalaman Organisasi",
     org1Role: "Ketua HIMASANTIKA (2022-2023)",
@@ -47,10 +52,12 @@ const textData = {
     contactDesc: "Tertarik untuk berkolaborasi dalam proyek Web Development atau merancang efisiensi sistem melalui otomatisasi RPA? Jangan ragu untuk menghubungi saya.",
     btnEmail: "Email Saya",
     btnGithub: "GitHub",
-    btnLinkedin: "LinkedIn"
+    btnLinkedin: "LinkedIn",
+    btnWhatsapp: "WhatsApp",
+    btnSourceCode: "Source Code"
   },
   en: {
-    nav: ["HOME", "ABOUT", "SKILLS", "PROJECTS", "CONTACT"],
+    nav: ["HOME", "ABOUT", "EDUCATION", "SKILLS", "PROJECTS", "CONTACT"],
     subtitle: "WEBSITE & RPA DEVELOPER",
     aboutTitle: "About Me",
     aboutDesc: "Informatics Engineering graduate from Universitas Muhammadiyah Cirebon with a specialization in Web Development and Robotic Process Automation (RPA). Experienced in building full-stack e-commerce platforms using Laravel, Tailwind CSS, and Bun runtime with dual payment gateway integration (Midtrans & Xendit). Also designed a drag & drop desktop automation application using Python Selenium to automate warehouse operations in Infor LN and HR processes in Sunfish — reducing manual work by up to 70%. Proficient in deployment and server management on Linux Cloud VPS environments.",
@@ -59,6 +66,11 @@ const textData = {
     exp1Desc: "Built a drag & drop desktop automation app using Python Selenium from scratch. Automated warehouse operations, inventory adjustments in Infor LN, and leave & reimbursement processes in Sunfish — reducing manual work by ~70%.",
     exp2Role: "Website Developer - PT Buana Sinergi Integrasi (2024)",
     exp2Desc: "Developed a web-based inventory management system to monitor stock and record incoming/outgoing goods.",
+    eduTitle: "Education",
+    edu1Role: "Bachelor of Informatics Engineering",
+    edu1Place: "Universitas Muhammadiyah Cirebon",
+    edu1Year: "2021 - 2025",
+    edu1Desc: "Focused studies on Web Development and Robotic Process Automation (RPA). Actively involved in student organizations and technology self-development.",
     skillsTitle: "Organizations & Skills",
     orgTitle: "Organizational Experience",
     org1Role: "Chairperson of HIMASANTIKA (2022-2023)",
@@ -95,7 +107,9 @@ const textData = {
     contactDesc: "Interested in collaborating on a Web Development project or streamlining systems through RPA? Feel free to contact me.",
     btnEmail: "Email Me",
     btnGithub: "GitHub",
-    btnLinkedin: "LinkedIn"
+    btnLinkedin: "LinkedIn",
+    btnWhatsapp: "WhatsApp",
+    btnSourceCode: "Source Code"
   }
 };
 
@@ -316,7 +330,7 @@ function SkillBadge({ name }) {
   );
 }
 
-function GalleryItem({ title, desc, techs, images, gradient, category, theme, isMobile, onImageClick }) {
+function GalleryItem({ title, desc, techs, images, gradient, category, theme, isMobile, onImageClick, projectUrl, viewText }) {
   const [slide, setSlide] = useState(0);
   const [hovered, setHovered] = useState(false);
   const imgs = images || [];
@@ -421,6 +435,19 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
             }}>{tech}</span>
           ))}
         </div>
+        {projectUrl && (
+          <a href={projectUrl} target="_blank" rel="noreferrer"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: '5px',
+              padding: '7px 14px', borderRadius: '50px',
+              background: 'rgba(99,102,241,0.1)', color: '#818cf8',
+              fontSize: '0.7rem', fontWeight: '600', textDecoration: 'none',
+              transition: 'all 0.2s ease', alignSelf: 'flex-start', marginTop: '12px',
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(99,102,241,0.2)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(99,102,241,0.1)'; e.currentTarget.style.transform = 'none'; }}
+          >🔗 {viewText}</a>
+        )}
       </div>
     </div>
   );
@@ -633,7 +660,7 @@ export default function App() {
 
             <RevealSection delay={600}>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <button onClick={() => scrollTo(4)}
+                <button onClick={() => scrollTo(5)}
                   style={{
                     padding: '12px 28px', borderRadius: '50px', border: 'none',
                     background: 'linear-gradient(135deg, var(--accent), #4f46e5)',
@@ -700,6 +727,19 @@ export default function App() {
                     </>
                   )}
                 </div>
+                <a href="https://wa.me/6282118791740" target="_blank" rel="noreferrer"
+                  style={{
+                    padding: '12px 28px', borderRadius: '50px',
+                    border: `1px solid ${theme.border}`,
+                    background: theme.cardBg, color: theme.text, cursor: 'pointer',
+                    fontWeight: '600', fontSize: '0.9rem', textDecoration: 'none',
+                    backdropFilter: 'blur(10px)',
+                    transition: 'all 0.3s ease', display: 'inline-flex', alignItems: 'center',
+                    fontFamily: 'Inter, sans-serif',
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
+            >{t.btnWhatsapp} →</a>
                 <a href="https://github.com/rifkyapriliana12" target="_blank" rel="noreferrer"
                   style={{
                     padding: '12px 28px', borderRadius: '50px',
@@ -795,8 +835,68 @@ export default function App() {
         </RevealSection>
       </section>
 
-      {/* SKILLS */}
+      {/* EDUCATION */}
       <section data-index={2} className="section-snap" style={{
+        minHeight: '100vh', width: '100%', display: 'flex',
+        flexDirection: 'column', justifyContent: 'center',
+        padding: isMobile ? '80px 24px' : '60px 10vw',
+        scrollSnapAlign: 'start', position: 'relative',
+      }}>
+        <div style={{
+          position: 'absolute', width: '400px', height: '400px',
+          borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%)',
+          bottom: '-80px', right: '-80px', pointerEvents: 'none',
+        }} />
+
+        <RevealSection>
+          <SectionHeading
+            title={t.eduTitle}
+            gradient="linear-gradient(135deg, var(--accent2), var(--emerald))"
+            isMobile={isMobile}
+          />
+        </RevealSection>
+
+        <RevealSection delay={200}>
+          <div style={{
+            maxWidth: '700px', width: '100%',
+            background: theme.cardBg, borderRadius: '20px', padding: '28px',
+            backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+            border: `1px solid ${theme.border}`,
+          }}>
+            <div style={{
+              display: 'flex', gap: '14px', padding: '16px', borderRadius: '14px',
+              background: theme.cardBg2, border: `1px solid ${theme.border}`,
+              borderLeft: '3px solid var(--accent2)',
+            }}>
+              <div style={{
+                width: '36px', height: '36px', borderRadius: '10px',
+                background: 'rgba(6,182,212,0.12)', display: 'flex',
+                alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0,
+              }}>
+                🎓
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  gap: '8px', flexWrap: 'wrap',
+                }}>
+                  <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.9rem' }}>{t.edu1Role}</h4>
+                  <span style={{
+                    fontSize: '0.65rem', fontWeight: '600', color: 'var(--accent2)',
+                    background: 'rgba(6,182,212,0.1)', padding: '3px 10px',
+                    borderRadius: '12px', whiteSpace: 'nowrap',
+                  }}>{t.edu1Year}</span>
+                </div>
+                <p style={{ color: 'var(--accent2)', fontSize: '0.8rem', fontWeight: '500', margin: '2px 0 6px' }}>{t.edu1Place}</p>
+                <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.55', margin: 0 }}>{t.edu1Desc}</p>
+              </div>
+            </div>
+          </div>
+        </RevealSection>
+      </section>
+
+      {/* SKILLS */}
+      <section data-index={3} className="section-snap" style={{
         minHeight: '100vh', width: '100%', display: 'flex',
         flexDirection: 'column', justifyContent: 'center',
         padding: isMobile ? '80px 24px' : '60px 10vw',
@@ -906,7 +1006,7 @@ export default function App() {
       </section>
 
       {/* PROJECTS */}
-      <section data-index={3} className="section-snap" style={{
+      <section data-index={4} className="section-snap" style={{
         minHeight: '100vh', width: '100%', display: 'flex',
         flexDirection: 'column', justifyContent: 'center',
         padding: isMobile ? '80px 24px' : '60px 10vw',
@@ -962,6 +1062,8 @@ export default function App() {
                       theme={theme}
                       isMobile={isMobile}
                       onImageClick={(url) => setLightbox(url)}
+                      projectUrl="https://github.com/rifkyapriliana12"
+                      viewText={t.btnSourceCode}
                     />
                     </div>
                   </RevealSection>
@@ -973,7 +1075,7 @@ export default function App() {
       </section>
 
       {/* CONTACT */}
-      <section data-index={4} className="section-snap" style={{
+      <section data-index={5} className="section-snap" style={{
         minHeight: '100vh', width: '100%', display: 'flex',
         flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
         padding: isMobile ? '80px 24px' : '60px 10vw',
@@ -1027,6 +1129,18 @@ export default function App() {
               onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
               onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
             >{t.btnGithub} →</a>
+            <a href="https://wa.me/6282118791740" target="_blank" rel="noreferrer"
+              style={{
+                padding: '15px 36px', borderRadius: '50px', border: 'none',
+                background: 'linear-gradient(135deg, #25d366, #128c7e)',
+                color: 'white', cursor: 'pointer', fontWeight: '700', fontSize: '0.95rem',
+                textDecoration: 'none', display: 'inline-block',
+                boxShadow: '0 8px 30px rgba(37, 211, 102, 0.35)',
+                transition: 'all 0.3s ease', fontFamily: 'Inter, sans-serif',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(37, 211, 102, 0.5)'; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 8px 30px rgba(37, 211, 102, 0.35)'; }}
+            >{t.btnWhatsapp} →</a>
           </div>
         </RevealSection>
 
