@@ -454,6 +454,7 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [lightbox, setLightbox] = useState(null);
+  const [cvMenuOpen, setCvMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState(0);
   const [navTrigger, setNavTrigger] = useState(0);
   const containerRef = useRef(null);
@@ -643,19 +644,62 @@ export default function App() {
                   onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 35px rgba(99, 102, 241, 0.5)'; }}
                   onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = '0 8px 25px rgba(99, 102, 241, 0.35)'; }}
                 >{t.btnEmail} →</button>
-                <a href="/CV_ATS_Rifky_Apriliana_Arya_Putra.pdf" target="_blank" download
-                  style={{
-                    padding: '12px 28px', borderRadius: '50px',
-                    border: `1px solid ${theme.border}`,
-                    background: theme.cardBg, color: theme.text, cursor: 'pointer',
-                    fontWeight: '600', fontSize: '0.9rem', textDecoration: 'none',
-                    backdropFilter: 'blur(10px)',
-                    transition: 'all 0.3s ease', display: 'inline-flex', alignItems: 'center', gap: '6px',
-                    fontFamily: 'Inter, sans-serif',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
-                  onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
-                >📄 {lang === 'id' ? 'Download CV' : 'Download Resume'}</a>
+                <div style={{ position: 'relative' }}>
+                  <button onClick={() => setCvMenuOpen(!cvMenuOpen)}
+                    style={{
+                      padding: '12px 28px', borderRadius: '50px',
+                      border: `1px solid ${theme.border}`,
+                      background: theme.cardBg, color: theme.text, cursor: 'pointer',
+                      fontWeight: '600', fontSize: '0.9rem', textDecoration: 'none',
+                      backdropFilter: 'blur(10px)', fontFamily: 'Inter, sans-serif',
+                      transition: 'all 0.3s ease', display: 'inline-flex', alignItems: 'center', gap: '6px',
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.background = theme.cardBg2; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.background = theme.cardBg; }}
+                  >📄 {lang === 'id' ? 'Download CV' : 'Download Resume'} <span style={{ fontSize: '0.6rem', opacity: 0.6 }}>▼</span></button>
+                  {cvMenuOpen && (
+                    <>
+                      <div onClick={() => setCvMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 1150 }} />
+                      <div style={{
+                        position: 'absolute', top: 'calc(100% + 8px)', left: 0, zIndex: 1200,
+                        minWidth: '280px', padding: '8px', borderRadius: '14px',
+                        background: theme.navBg, backdropFilter: 'blur(20px)',
+                        WebkitBackdropFilter: 'blur(20px)',
+                        border: `1px solid ${theme.border}`,
+                        boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+                      }}>
+                        <a href="/CV_ATS_Professional_Final_Rifky_Apriliana_Arya_Putra_Dengan_Foto.pdf" download
+                          onClick={() => setCvMenuOpen(false)}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: '10px',
+                            padding: '10px 12px', borderRadius: '10px',
+                            color: theme.text, fontSize: '0.8rem', fontWeight: '600',
+                            textDecoration: 'none', transition: 'all 0.2s ease',
+                          }}
+                          onMouseEnter={e => { e.currentTarget.style.background = theme.cardBg2; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                        >
+                          <span style={{ fontSize: '1rem' }}>📸</span>
+                          <span>{lang === 'id' ? 'CV dengan Foto' : 'CV with Photo'}</span>
+                        </a>
+                        <a href="/CV_ATS_Professional_Final_Rifky_Apriliana_Arya_Putra_Tanpa_Foto_ATS.pdf" download
+                          onClick={() => setCvMenuOpen(false)}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: '10px',
+                            padding: '10px 12px', borderRadius: '10px',
+                            color: theme.text, fontSize: '0.8rem', fontWeight: '600',
+                            textDecoration: 'none', transition: 'all 0.2s ease',
+                          }}
+                          onMouseEnter={e => { e.currentTarget.style.background = theme.cardBg2; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                        >
+                          <span style={{ fontSize: '1rem' }}>📄</span>
+                          <span>{lang === 'id' ? 'CV tanpa Foto (ATS)' : 'CV without Photo (ATS)'}</span>
+                        </a>
+                      </div>
+                    </>
+                  )}
+                </div>
                 <a href="https://github.com/rifkyapriliana12" target="_blank" rel="noreferrer"
                   style={{
                     padding: '12px 28px', borderRadius: '50px',
