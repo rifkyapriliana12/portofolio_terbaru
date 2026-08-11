@@ -366,7 +366,7 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
         position: 'relative', height: '240px', overflow: 'hidden',
         background: gradient, cursor: hasImage ? 'pointer' : 'default',
       }}
-      onClick={() => { if (hasImage) onImageClick?.(currentImg); }}
+      onClick={() => { if (hasImage) onImageClick?.(imgs, slide); }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       >
@@ -483,7 +483,7 @@ function CertCard({ role, place, year, href, downloadText, images, theme, isLast
         position: 'relative', height: '220px', overflow: 'hidden',
         cursor: currentImg ? 'pointer' : 'default', background: 'rgba(245,158,11,0.06)',
       }}
-      onClick={() => { if (currentImg) onImageClick?.(currentImg); }}>
+      onClick={() => { if (currentImg) onImageClick?.(imgs, slide); }}>
         {currentImg ? (
           <img src={currentImg} alt={role}
             style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }}
@@ -620,6 +620,12 @@ export default function App() {
     if (!lightbox) return;
     const handleKey = (e) => {
       if (e.key === 'Escape') setLightbox(null);
+      if (e.key === 'ArrowRight' && lightbox.images.length > 1) {
+        setLightbox(prev => prev && { ...prev, index: (prev.index + 1) % prev.images.length });
+      }
+      if (e.key === 'ArrowLeft' && lightbox.images.length > 1) {
+        setLightbox(prev => prev && { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length });
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -994,11 +1000,11 @@ export default function App() {
             <CertCard role={t.cert1Role} place={t.cert1Place} year={t.cert1Year}
               href="/Sertifikat_Magang_RPA_GS_Battery.pdf" downloadText={t.btnDownload}
               images={['/certificates/magang1.png']}
-              onImageClick={setLightbox} theme={theme} />
+              onImageClick={(images, index) => setLightbox({ images, index })} theme={theme} />
             <CertCard role={t.cert2Role} place={t.cert2Place} year={t.cert2Year}
               href="/Sertifikat_BNSP.pdf" downloadText={t.btnDownload}
               images={['/certificates/bnsp1.png', '/certificates/bnsp2.png']}
-              onImageClick={setLightbox} theme={theme} isLast />
+              onImageClick={(images, index) => setLightbox({ images, index })} theme={theme} isLast />
           </div>
         </RevealSection>
       </section>
@@ -1169,7 +1175,7 @@ export default function App() {
                       category={proj.category}
                       theme={theme}
                       isMobile={isMobile}
-                      onImageClick={(url) => setLightbox(url)}
+                      onImageClick={(images, index) => setLightbox({ images, index })}
                       projectUrl="https://github.com/rifkyapriliana12"
                       viewText={t.btnSourceCode}
                     />
@@ -1286,7 +1292,42 @@ export default function App() {
           onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.25)'; }}
           onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; }}
         >✕</button>
-        <img src={lightbox}
+
+        {lightbox.images.length > 1 && (
+          <>
+            <button onClick={e => { e.stopPropagation(); setLightbox(prev => prev && { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }); }}
+              style={{
+                position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)',
+                width: '46px', height: '46px', borderRadius: '50%', zIndex: 10001,
+                background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)',
+                color: '#fff', fontSize: '1.6rem', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.25)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; }}
+            >‹</button>
+            <button onClick={e => { e.stopPropagation(); setLightbox(prev => prev && { ...prev, index: (prev.index + 1) % prev.images.length }); }}
+              style={{
+                position: 'absolute', right: '16px', top: '50%', transform: 'translateY(-50%)',
+                width: '46px', height: '46px', borderRadius: '50%', zIndex: 10001,
+                background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)',
+                color: '#fff', fontSize: '1.6rem', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.25)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; }}
+            >›</button>
+            <span style={{
+              position: 'absolute', bottom: '20px', left: '50%', transform: 'translateX(-50%)',
+              color: '#fff', fontSize: '0.8rem', fontWeight: '600', zIndex: 10001,
+              background: 'rgba(255,255,255,0.12)', padding: '5px 14px', borderRadius: '20px',
+            }}>{lightbox.index + 1} / {lightbox.images.length}</span>
+          </>
+        )}
+
+        <img src={lightbox.images[lightbox.index]}
           style={{
             maxWidth: '90vw', maxHeight: '90vh', borderRadius: '12px',
             objectFit: 'contain', boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
