@@ -16,6 +16,14 @@ const textData = {
     edu1Place: "Universitas Muhammadiyah Cirebon",
     edu1Year: "2021 - 2025",
     edu1Desc: "Memfokuskan studi pada Web Development dan Robotic Process Automation (RPA). Aktif dalam organisasi mahasiswa dan pengembangan diri di bidang teknologi.",
+    certTitle: "Sertifikat & Pelatihan",
+    cert1Role: "Sertifikat Magang RPA Developer",
+    cert1Place: "PT GS Battery",
+    cert1Year: "2025",
+    cert2Role: "Sertifikat Kompetensi BNSP",
+    cert2Place: "Badan Nasional Sertifikasi Profesi (BNSP)",
+    cert2Year: "",
+    btnDownload: "Unduh",
     skillsTitle: "Organisasi & Keahlian",
     orgTitle: "Pengalaman Organisasi",
     org1Role: "Ketua HIMASANTIKA (2022-2023)",
@@ -71,6 +79,14 @@ const textData = {
     edu1Place: "Universitas Muhammadiyah Cirebon",
     edu1Year: "2021 - 2025",
     edu1Desc: "Focused studies on Web Development and Robotic Process Automation (RPA). Actively involved in student organizations and technology self-development.",
+    certTitle: "Certificates & Training",
+    cert1Role: "RPA Developer Internship Certificate",
+    cert1Place: "PT GS Battery",
+    cert1Year: "2025",
+    cert2Role: "BNSP Competency Certificate",
+    cert2Place: "National Professional Certification Board (BNSP)",
+    cert2Year: "",
+    btnDownload: "Download",
     skillsTitle: "Organizations & Skills",
     orgTitle: "Organizational Experience",
     org1Role: "Chairperson of HIMASANTIKA (2022-2023)",
@@ -449,6 +465,41 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
           >🔗 {viewText}</a>
         )}
       </div>
+    </div>
+  );
+}
+
+function CertCard({ role, place, year, href, downloadText, theme, isLast }) {
+  return (
+    <div style={{
+      display: 'flex', gap: '14px', padding: '16px', borderRadius: '14px',
+      background: theme.cardBg2, border: `1px solid ${theme.border}`,
+      borderLeft: '3px solid var(--amber)', marginBottom: isLast ? 0 : '10px',
+      alignItems: 'center',
+    }}>
+      <div style={{
+        width: '36px', height: '36px', borderRadius: '10px',
+        background: 'rgba(245,158,11,0.12)', display: 'flex',
+        alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0,
+      }}>
+        🏅
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.85rem', marginBottom: '3px' }}>{role}</h4>
+        <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.5', margin: 0 }}>
+          {place}{year ? ` • ${year}` : ''}
+        </p>
+      </div>
+      <a href={href} target="_blank" download
+        style={{
+          padding: '7px 14px', borderRadius: '50px', background: 'rgba(245,158,11,0.1)',
+          color: 'var(--amber)', fontSize: '0.7rem', fontWeight: '600', textDecoration: 'none',
+          transition: 'all 0.2s ease', whiteSpace: 'nowrap',
+          display: 'inline-flex', alignItems: 'center', gap: '5px', flexShrink: 0,
+        }}
+        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.25)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.1)'; e.currentTarget.style.transform = 'none'; }}
+      >⬇ {downloadText}</a>
     </div>
   );
 }
@@ -891,6 +942,17 @@ export default function App() {
                 <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.55', margin: 0 }}>{t.edu1Desc}</p>
               </div>
             </div>
+
+            <h3 style={{
+              color: 'var(--amber)', fontWeight: '700', fontSize: '0.85rem',
+              margin: '24px 0 16px', letterSpacing: '1px',
+            }}>
+              <span style={{ marginRight: '8px' }}>▌</span>{t.certTitle}
+            </h3>
+            <CertCard role={t.cert1Role} place={t.cert1Place} year={t.cert1Year}
+              href="/Sertifikat_Magang_RPA_GS_Battery.pdf" downloadText={t.btnDownload} theme={theme} />
+            <CertCard role={t.cert2Role} place={t.cert2Place} year={t.cert2Year}
+              href="/Sertifikat_BNSP.pdf" downloadText={t.btnDownload} theme={theme} isLast />
           </div>
         </RevealSection>
       </section>
