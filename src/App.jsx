@@ -616,6 +616,15 @@ export default function App() {
     return () => observer.disconnect();
   }, [lang, isDarkMode]);
 
+  useEffect(() => {
+    if (!lightbox) return;
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setLightbox(null);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [lightbox]);
+
   return (
     <>
     <div ref={containerRef} style={{
@@ -1265,6 +1274,18 @@ export default function App() {
           cursor: 'pointer',
         }}
       >
+        <button onClick={() => setLightbox(null)}
+          style={{
+            position: 'absolute', top: '20px', right: '20px', zIndex: 10001,
+            width: '38px', height: '38px', borderRadius: '50%',
+            background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)',
+            color: '#fff', fontSize: '1.1rem', cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.25)'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; }}
+        >✕</button>
         <img src={lightbox}
           style={{
             maxWidth: '90vw', maxHeight: '90vh', borderRadius: '12px',
