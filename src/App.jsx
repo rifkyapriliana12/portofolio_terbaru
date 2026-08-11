@@ -469,37 +469,70 @@ function GalleryItem({ title, desc, techs, images, gradient, category, theme, is
   );
 }
 
-function CertCard({ role, place, year, href, downloadText, theme, isLast }) {
+function CertCard({ role, place, year, href, downloadText, images, theme, isLast, onImageClick }) {
+  const [slide, setSlide] = useState(0);
+  const imgs = images || [];
+  const currentImg = imgs[slide] || null;
   return (
     <div style={{
-      display: 'flex', gap: '14px', padding: '16px', borderRadius: '14px',
+      borderRadius: '14px', overflow: 'hidden',
       background: theme.cardBg2, border: `1px solid ${theme.border}`,
-      borderLeft: '3px solid var(--amber)', marginBottom: isLast ? 0 : '10px',
-      alignItems: 'center',
+      marginBottom: isLast ? 0 : '16px',
     }}>
       <div style={{
-        width: '36px', height: '36px', borderRadius: '10px',
-        background: 'rgba(245,158,11,0.12)', display: 'flex',
-        alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0,
-      }}>
-        🏅
+        position: 'relative', height: '220px', overflow: 'hidden',
+        cursor: currentImg ? 'pointer' : 'default', background: 'rgba(245,158,11,0.06)',
+      }}
+      onClick={() => { if (currentImg) onImageClick?.(currentImg); }}>
+        {currentImg ? (
+          <img src={currentImg} alt={role}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }}
+          />
+        ) : (
+          <div style={{
+            width: '100%', height: '100%', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', fontSize: '3rem', opacity: 0.25,
+          }}>🏅</div>
+        )}
+        {imgs.length > 1 && (
+          <div style={{
+            position: 'absolute', bottom: '8px', left: '50%', transform: 'translateX(-50%)',
+            display: 'flex', gap: '5px',
+          }}>
+            {imgs.map((_, i) => (
+              <div key={i} onClick={e => { e.stopPropagation(); setSlide(i); }}
+                style={{
+                  width: '6px', height: '6px', borderRadius: '50%',
+                  background: i === slide ? '#fff' : 'rgba(255,255,255,0.45)',
+                  cursor: 'pointer', transition: 'all 0.3s',
+                }}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.85rem', marginBottom: '3px' }}>{role}</h4>
-        <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.5', margin: 0 }}>
+      <div style={{ padding: '16px' }}>
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          gap: '8px', flexWrap: 'wrap', marginBottom: '3px',
+        }}>
+          <h4 style={{ color: theme.text, fontWeight: '600', fontSize: '0.85rem' }}>{role}</h4>
+          <span style={{ fontSize: '1rem' }}>🏅</span>
+        </div>
+        <p style={{ color: theme.subtext, fontSize: '0.8rem', lineHeight: '1.5', margin: 0, marginBottom: '12px' }}>
           {place}{year ? ` • ${year}` : ''}
         </p>
+        <a href={href} target="_blank" download
+          style={{
+            padding: '7px 14px', borderRadius: '50px', background: 'rgba(245,158,11,0.1)',
+            color: 'var(--amber)', fontSize: '0.7rem', fontWeight: '600', textDecoration: 'none',
+            transition: 'all 0.2s ease', whiteSpace: 'nowrap',
+            display: 'inline-flex', alignItems: 'center', gap: '5px',
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.25)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.1)'; e.currentTarget.style.transform = 'none'; }}
+        >⬇ {downloadText}</a>
       </div>
-      <a href={href} target="_blank" download
-        style={{
-          padding: '7px 14px', borderRadius: '50px', background: 'rgba(245,158,11,0.1)',
-          color: 'var(--amber)', fontSize: '0.7rem', fontWeight: '600', textDecoration: 'none',
-          transition: 'all 0.2s ease', whiteSpace: 'nowrap',
-          display: 'inline-flex', alignItems: 'center', gap: '5px', flexShrink: 0,
-        }}
-        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.25)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
-        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.1)'; e.currentTarget.style.transform = 'none'; }}
-      >⬇ {downloadText}</a>
     </div>
   );
 }
@@ -950,9 +983,13 @@ export default function App() {
               <span style={{ marginRight: '8px' }}>▌</span>{t.certTitle}
             </h3>
             <CertCard role={t.cert1Role} place={t.cert1Place} year={t.cert1Year}
-              href="/Sertifikat_Magang_RPA_GS_Battery.pdf" downloadText={t.btnDownload} theme={theme} />
+              href="/Sertifikat_Magang_RPA_GS_Battery.pdf" downloadText={t.btnDownload}
+              images={['/certificates/magang1.png']}
+              onImageClick={setLightbox} theme={theme} />
             <CertCard role={t.cert2Role} place={t.cert2Place} year={t.cert2Year}
-              href="/Sertifikat_BNSP.pdf" downloadText={t.btnDownload} theme={theme} isLast />
+              href="/Sertifikat_BNSP.pdf" downloadText={t.btnDownload}
+              images={['/certificates/bnsp1.png', '/certificates/bnsp2.png']}
+              onImageClick={setLightbox} theme={theme} isLast />
           </div>
         </RevealSection>
       </section>
